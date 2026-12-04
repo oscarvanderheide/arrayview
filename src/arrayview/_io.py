@@ -1840,8 +1840,15 @@ def _glob_existing(pattern):
         found = []
         if glob.has_magic(comp):
             show_hidden = comp.startswith(".")
-            for dirpath, _ in current:
-                for name, is_dir, exists in _list_dir_cached(dirpath or os.curdir):
+            dirs = [dirpath or os.curdir for dirpath, _ in current]
+            if len(dirs) >= 8:
+                # One listing is one SMB round trip; 484 in a row took ~1.3 s.
+                with ThreadPoolExecutor(max_workers=_collection_scan_workers()) as pool:
+                    listings = list(pool.map(_list_dir_cached, dirs))
+            else:
+                listings = [_list_dir_cached(d) for d in dirs]
+            for (dirpath, _), listing in zip(current, listings):
+                for name, is_dir, exists in listing:
                     if name.startswith(".") and not show_hidden:
                         continue
                     if not exists or (not last and not is_dir):
