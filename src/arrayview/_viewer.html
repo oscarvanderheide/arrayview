@@ -11645,6 +11645,15 @@
         document.addEventListener('mousemove', (e) => {
             if (!detachedDimMode) return;
             const i = _spreadPaneAt(e.target);
+            // qMRI rows: the mask legend moves to the map under the mouse.
+            const t = e.target?.closest ? e.target : null;
+            if (t && !t.closest('#overlay-palette, #overlay-palette-menu')) {
+                const el = t.closest('.qv-pane');
+                if (el !== _overlayPaletteHoverEl) {
+                    _overlayPaletteHoverEl = el;
+                    if (i === _spreadTargetPane() && _overlaySids.length && _overlayPaletteInPane()) _reconcileOverlayPaletteAnchor();
+                }
+            }
             if (i === _spreadTargetPane()) return;
             _spreadTarget = i;
             updateCompareTitles();
@@ -23747,8 +23756,22 @@
 
         // Side by side: the legend shrinks into the corner of the pane under the
         // mouse and shows that pane's case; with the mouse off the panes it hides.
+        // qMRI rows too (one case per row); not 3-plane rows, whose panes
+        // each scroll a different way.
         function _overlayPaletteInPane() {
-            return detachedDimMode && compareActive && !compareMvActive && !compareQmriActive && _spreadCount() >= 2;
+            return detachedDimMode && (compareActive || compareQmriActive) && !compareMvActive && _spreadCount() >= 2;
+        }
+
+        let _overlayPaletteHoverEl = null;   // qMRI rows: the map pane under the mouse
+
+        // The image the legend sits on: the hovered pane's (qMRI rows: the
+        // hovered map, else the row's first).
+        function _overlayPalettePaneCanvas(pane) {
+            if (pane < 0) return null;
+            if (!compareQmriActive) return compareCanvases[pane] || null;
+            const views = compareQmriViews.filter(v => v.cqRow === pane && v.canvas);
+            const el = _overlayPaletteHoverEl;
+            return ((el && views.find(v => v.canvas.closest('.qv-pane') === el)) || views[0])?.canvas || null;
         }
 
         function _overlayPalettePane() {
@@ -24052,11 +24075,11 @@
             const hostRect = host.getBoundingClientRect();
             // Side by side: small, in the bottom-left corner of the hovered pane's image.
             const pane = _overlayPalettePane();
-            const canvas = pane >= 0 ? compareCanvases[pane] : null;
+            const canvas = _overlayPalettePaneCanvas(pane);
             el.classList.toggle('in-pane', !!canvas);
             if (canvas) {
                 const c = canvas.getBoundingClientRect();
-                const p = (canvas.closest('.compare-pane') || canvas).getBoundingClientRect();
+                const p = (canvas.closest('.compare-pane, .qv-pane') || canvas).getBoundingClientRect();
                 const left = Math.max(c.left, p.left), right = Math.min(c.right, p.right);
                 const top = Math.max(c.top, p.top), bottom = Math.min(c.bottom, p.bottom);
                 el.classList.remove('docked');
