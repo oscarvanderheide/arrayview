@@ -10,6 +10,7 @@ import os
 import re
 import sys
 import threading
+import time
 import zlib
 from concurrent.futures import Future, ThreadPoolExecutor
 from collections import OrderedDict
@@ -217,24 +218,121 @@ class _NiftiHeaderOnly:
         return self._dtype
 
 
+_GZ_HEADER_READ_BYTES = 16384
+
+# A CLI --match launch scans the collection in the terminal process (to report
+# errors and the summary), then the server process loads the same collection
+# and scanned it all again: 2026-12-04, 2420 BraTS files on SMB, ~6 s twice.
+# The first scan leaves its raw NIfTI headers and folder listings in a private
+# runtime file; a scan within _RECENT_SCAN_MAX_AGE_S reuses them. Headers are
+# the bytes nibabel parses, so the result is what a fresh read would give.
+_RECENT_SCAN_MAX_AGE_S = 120.0
+_RECENT_SCAN_FILE = "recent-collection-scan.json"
+_HEADERS_READ = {}
+_PRESCANNED_HEADERS = {}
+
+
+def _recent_scan_path():
+    from arrayview._instance_registry import runtime_directory
+
+    return runtime_directory() / _RECENT_SCAN_FILE
+
+
+def _seed_recent_scan():
+    _HEADERS_READ.clear()
+    try:
+        path = _recent_scan_path()
+        st = os.lstat(path)
+        import stat as _stat
+
+        if not _stat.S_ISREG(st.st_mode):
+            return
+        if hasattr(os, "getuid") and st.st_uid != os.getuid():
+            return
+        if time.time() - st.st_mtime > _RECENT_SCAN_MAX_AGE_S:
+            return
+        import json
+
+        with open(path, encoding="utf-8") as fh:
+            saved = json.load(fh)
+        headers = {k: bytes.fromhex(v) for k, v in saved.get("headers", {}).items()}
+        listings = {
+            k: [(str(n), bool(d), bool(e)) for n, d, e in v]
+            for k, v in saved.get("listings", {}).items()
+        }
+    except Exception:
+        return
+    now = time.monotonic()
+    _PRESCANNED_HEADERS.update(headers)
+    with _DIR_LISTING_LOCK:
+        for dirpath, entries in listings.items():
+            _DIR_LISTING_CACHE.setdefault(dirpath, (now, entries))
+
+
+def _save_recent_scan():
+    headers = dict(_HEADERS_READ)
+    _HEADERS_READ.clear()
+    _PRESCANNED_HEADERS.clear()
+    if not headers:
+        return
+    now = time.monotonic()
+    with _DIR_LISTING_LOCK:
+        listings = {
+            k: v[1] for k, v in _DIR_LISTING_CACHE.items()
+            if now - v[0] < _DIR_LISTING_TTL_S
+        }
+    try:
+        import json
+
+        path = _recent_scan_path()
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(
+                {"headers": {k: v.hex() for k, v in headers.items()}, "listings": listings},
+                fh,
+            )
+        os.replace(tmp, path)
+    except Exception:
+        pass
+
+
 def _read_plain_nifti1_header(filepath):
-    """Header of an uncompressed single-file NIfTI-1 in one read, else None.
+    """Header of a single-file NIfTI-1 (.nii or .nii.gz) in one read, else None.
 
     ``nibabel.load`` costs a stat, two opens and three reads per file, and on
     a network mount each one is a round trip. Measured 2026-11-09 on SMB, 53
     files, 8 threads: 0.9-1.4 s through ``nibabel.load`` against 0.12 s here.
+    For .nii.gz the first block is read once and only its start inflated;
+    2026-12-04, SMB, 2420 BraTS files: ~50 s scan through ``nibabel.load``.
     The header goes through nibabel's own parser and checks, so shape, affine
-    and dtype are what ``nibabel.load`` reports. Anything else — compressed,
-    NIfTI-2, a header/image pair, a short or unreadable file — returns None
-    and takes the ordinary path, which also owns the error message.
+    and dtype are what ``nibabel.load`` reports. Anything else — NIfTI-2, a
+    header/image pair, a short or unreadable file — returns None and takes
+    the ordinary path, which also owns the error message.
     """
-    if not str(filepath).endswith(".nii"):
+    name = str(filepath)
+    gz = name.endswith(".nii.gz")
+    if not (gz or name.endswith(".nii")):
         return None
+    raw = _PRESCANNED_HEADERS.pop(name, None)
+    if raw is not None:
+        try:
+            import io
+
+            return _NiftiHeaderOnly(_nib().Nifti1Header.from_fileobj(io.BytesIO(raw)))
+        except Exception:
+            pass
     try:
         with open(filepath, "rb", buffering=0) as fileobj:
-            raw = fileobj.read(348)
+            raw = fileobj.read(_GZ_HEADER_READ_BYTES if gz else 348)
     except OSError:
         return None
+    if gz:
+        try:
+            raw = zlib.decompressobj(wbits=31).decompress(raw, 348)
+        except zlib.error:
+            return None
     if len(raw) != 348 or raw[344:348] != b"n+1\x00":
         return None
     if 348 not in (int.from_bytes(raw[:4], "little"), int.from_bytes(raw[:4], "big")):
@@ -242,9 +340,11 @@ def _read_plain_nifti1_header(filepath):
     try:
         import io
 
-        return _NiftiHeaderOnly(_nib().Nifti1Header.from_fileobj(io.BytesIO(raw)))
+        img = _NiftiHeaderOnly(_nib().Nifti1Header.from_fileobj(io.BytesIO(raw)))
     except Exception:
         return None
+    _HEADERS_READ[name] = bytes(raw[:348])
+    return img
 
 
 def _header_names_orientation(header):
@@ -271,11 +371,30 @@ def _nifti_header_with_meta(filepath, *, native=False, header_only=False):
     if img is None:
         img = nib.load(filepath)
     original_affine = np.asarray(img.affine, dtype=np.float64)
+    meta = _spatial_meta_cached(
+        original_affine.tobytes(),
+        tuple(int(v) for v in img.shape),
+        bool(native),
+        bool(_header_names_orientation(getattr(img, "header", None))),
+    )
+    return img, {
+        key: value.copy() if isinstance(value, np.ndarray) else value
+        for key, value in meta.items()
+    }
+
+
+# Collection members nearly always share one affine and shape. The orientation
+# math is ~3 ms per call and holds the GIL; 2026-12-04, 2420 BraTS headers took
+# ~6 s of CPU in the server process after the scan itself was reused.
+@functools.lru_cache(maxsize=256)
+def _spatial_meta_cached(affine_bytes, shape, native, names_orientation):
+    nib = _nib()
+    original_affine = np.frombuffer(affine_bytes, dtype=np.float64).reshape(4, 4).copy()
     source_ornt = nib.orientations.io_orientation(original_affine)
     canonical_ornt = nib.orientations.axcodes2ornt(("R", "A", "S"))
     transform = nib.orientations.ornt_transform(source_ornt, canonical_ornt)
     affine_canonical = original_affine @ nib.orientations.inv_ornt_aff(
-        transform, img.shape[:3]
+        transform, shape[:3]
     )
 
     data_affine = original_affine if native else affine_canonical
@@ -293,7 +412,7 @@ def _nifti_header_with_meta(filepath, *, native=False, header_only=False):
     # anatomy from it would turn views on a guess.
     axis_labels = (
         tuple(str(v) for v in nib.aff2axcodes(data_affine))
-        if _header_names_orientation(getattr(img, "header", None))
+        if names_orientation
         else ()
     )
     off_diag_max = max(
@@ -301,8 +420,8 @@ def _nifti_header_with_meta(filepath, *, native=False, header_only=False):
         default=0.0,
     )
     canonical_shape = tuple(
-        int(img.shape[int(axis)]) for axis in transform[:, 0]
-    ) + tuple(int(size) for size in img.shape[3:])
+        int(shape[int(axis)]) for axis in transform[:, 0]
+    ) + tuple(int(size) for size in shape[3:])
     meta = {
         "affine": original_affine,
         "affine_canonical": affine_canonical,
@@ -316,10 +435,10 @@ def _nifti_header_with_meta(filepath, *, native=False, header_only=False):
         "to_canonical": transform,
     }
     if native:
-        meta["spatial_shape"] = tuple(int(v) for v in img.shape[:3])
+        meta["spatial_shape"] = tuple(int(v) for v in shape[:3])
     else:
         meta["canonical_shape"] = canonical_shape
-    return img, meta
+    return meta
 
 
 def _nifti_display_array(proxy):
@@ -1666,11 +1785,85 @@ def _collection_case_key(filepath, case_regex=None):
     return groups["case"]
 
 
+# One --match launch expands several patterns over the same case folders
+# (flair/t1/t1ce/t2/seg). glob.glob lists every folder again per pattern and the
+# caller then stat()ed every hit; on SMB each is a round trip. 2026-12-04, 484
+# BraTS cases x 5 patterns: ~8 s of a 20 s scan. Listings are shared for a short
+# window, long enough for one launch, short enough not to hide new files.
+_DIR_LISTING_TTL_S = 60.0
+_DIR_LISTING_CACHE = {}
+_DIR_LISTING_LOCK = threading.Lock()
+
+
+def _list_dir_cached(dirpath):
+    """[(name, is_dir, exists)] for *dirpath*, from one scandir per TTL window."""
+    now = time.monotonic()
+    with _DIR_LISTING_LOCK:
+        hit = _DIR_LISTING_CACHE.get(dirpath)
+        if hit is not None and now - hit[0] < _DIR_LISTING_TTL_S:
+            return hit[1]
+    entries = []
+    try:
+        with os.scandir(dirpath) as it:
+            for entry in it:
+                try:
+                    is_dir = entry.is_dir()
+                    exists = is_dir or entry.is_file()
+                except OSError:
+                    is_dir = exists = False
+                entries.append((entry.name, is_dir, exists))
+    except OSError:
+        entries = []
+    with _DIR_LISTING_LOCK:
+        _DIR_LISTING_CACHE[dirpath] = (now, entries)
+    return entries
+
+
+def _glob_existing(pattern):
+    """glob.glob for collection patterns, sharing folder listings; only existing hits.
+
+    Matches glob's rules for the cases --match uses: shell wildcards per path
+    component, hidden names only when the component starts with '.'. Patterns
+    with '**' go through glob.glob unchanged.
+    """
+    if "**" in pattern or not glob.has_magic(pattern):
+        return [p for p in glob.glob(pattern, recursive=True) if os.path.exists(p)]
+    parts = pattern.split(os.sep)
+    first = next(i for i, part in enumerate(parts) if glob.has_magic(part))
+    base = os.sep.join(parts[:first])
+    if not base and pattern.startswith(os.sep):
+        base = os.sep
+    current = [(base, True)]
+    rest = parts[first:]
+    for idx, comp in enumerate(rest):
+        last = idx == len(rest) - 1
+        found = []
+        if glob.has_magic(comp):
+            show_hidden = comp.startswith(".")
+            for dirpath, _ in current:
+                for name, is_dir, exists in _list_dir_cached(dirpath or os.curdir):
+                    if name.startswith(".") and not show_hidden:
+                        continue
+                    if not exists or (not last and not is_dir):
+                        continue
+                    if fnmatch.fnmatchcase(name, comp):
+                        found.append((os.path.join(dirpath, name), True))
+        elif comp:
+            for dirpath, _ in current:
+                found.append((os.path.join(dirpath, comp), False))
+        else:
+            found = current
+        current = found
+    return [
+        path for path, seen in current if seen or os.path.exists(path)
+    ]
+
+
 def _collection_pattern_paths(pattern):
     paths = sorted(
         os.path.abspath(p)
-        for p in glob.glob(pattern, recursive=True)
-        if _is_supported_collection_path(p)
+        for p in _glob_existing(pattern)
+        if _get_ext(p) in _SUPPORTED_EXTS
     )
     if not paths:
         raise ValueError(f"No supported array files match pattern {pattern!r}.")
@@ -1975,6 +2168,37 @@ def load_dir_collection(
     """
     if not base_patterns:
         raise ValueError("--match requires at least one positional image pattern.")
+    _seed_recent_scan()
+    try:
+        result = _load_dir_collection_scanned(
+            base_patterns,
+            overlays,
+            case_regex,
+            load=load,
+            stack=stack,
+            scan_progress=scan_progress,
+            exclude_cases=exclude_cases,
+            keep_order=keep_order,
+        )
+    except BaseException:
+        _HEADERS_READ.clear()
+        _PRESCANNED_HEADERS.clear()
+        raise
+    _save_recent_scan()
+    return result
+
+
+def _load_dir_collection_scanned(
+    base_patterns,
+    overlays,
+    case_regex,
+    *,
+    load,
+    stack,
+    scan_progress,
+    exclude_cases,
+    keep_order,
+):
     overlays = overlays or []
 
     inferred_case_depth = None
