@@ -1633,6 +1633,13 @@
         #overlay-palette .overlay-palette-restore .overlay-palette-swatch { flex: none; }
         #overlay-palette .overlay-palette-restore .overlay-palette-swatch.off { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
         /* Footer: just the options button, bottom-right. */
+        /* Side by side: small, in the hovered pane's corner; no options button. */
+        #overlay-palette.in-pane:not(.collapsed) { font-size: 10px; padding: 2px 2px 3px; border-radius: var(--radius); }
+        #overlay-palette.in-pane .overlay-palette-row { grid-template-columns: 7px minmax(0, 1fr) 44px; gap: 6px; height: 18px; padding: 0 4px; }
+        #overlay-palette.in-pane .overlay-palette-swatch { width: 7px; height: 7px; }
+        #overlay-palette.in-pane .overlay-palette-name { max-width: 12ch; }
+        #overlay-palette.in-pane .overlay-palette-strip { width: 44px; height: 8px; }
+        #overlay-palette.in-pane .overlay-palette-foot { display: none; }
         .overlay-palette-foot {
             flex: none;
             display: flex; justify-content: flex-end;
@@ -11619,6 +11626,8 @@
         // Which side-by-side pane an element sits in, or -1.
         function _spreadPaneAt(target) {
             if (!target || !target.closest) return -1;
+            // The mask legend sits inside the hovered pane: still that pane.
+            if (target.closest('#overlay-palette, #overlay-palette-menu')) return _spreadTargetPane();
             const pane = target.closest('.compare-pane');
             if (pane) {
                 const i = compareCanvases.findIndex(c => c && c.closest('.compare-pane') === pane);
@@ -11640,6 +11649,7 @@
             _spreadTarget = i;
             updateCompareTitles();
             renderInfo();
+            if (_overlaySids.length) _reconcileOverlayPalette();
         }, { passive: true });
         // Off the window: no pane is under the mouse.
         document.addEventListener('mouseout', (e) => {
@@ -11647,6 +11657,7 @@
             _spreadTarget = -1;
             updateCompareTitles();
             renderInfo();
+            if (_overlaySids.length) _reconcileOverlayPalette();
         });
 
         function _canDetachDim(dim) {
@@ -23734,6 +23745,22 @@
             return planes.length === 1 ? planes : [];
         }
 
+        // Side by side: the legend shrinks into the corner of the pane under the
+        // mouse and shows that pane's case; with the mouse off the panes it hides.
+        function _overlayPaletteInPane() {
+            return detachedDimMode && compareActive && !compareMvActive && !compareQmriActive && _spreadCount() >= 2;
+        }
+
+        function _overlayPalettePane() {
+            return _overlayPaletteInPane() ? _spreadTargetPane() : -1;
+        }
+
+        // Indices the strips describe: the hovered pane's in side by side.
+        function _overlayStripIndices() {
+            const p = _overlayPalettePane();
+            return p >= 0 ? _comparePaneHoverIndices(p) : indices;
+        }
+
         function _overlayCountKey(ovSid, p, idx = indices) {
             const fixed = idx.map((v, d) => (d === p.dimX || d === p.dimY || d === p.axis) ? '*' : v);
             return `${ovSid}#${p.dimX}|${p.dimY}|${p.axis}|${fixed.join(',')}`;
@@ -23771,24 +23798,28 @@
         }
 
         function _overlayStripSig(planes) {
-            return _overlaySids.map(ovSid => planes.map(p => _overlayCountKey(ovSid, p)).join(';')).join('/')
+            const idx = _overlayStripIndices();
+            return _overlaySids.map(ovSid => planes.map(p => _overlayCountKey(ovSid, p, idx)).join(';')).join('/')
                 + `@${planes.map(p => p.axis).join(',')}`;
         }
 
         function _ensureOverlaySliceCounts() {
             const planes = _overlayPanePlanes();
-            _overlaySids.forEach(ovSid => planes.forEach(p => {
-                const key = _overlayCountKey(ovSid, p);
+            // Side by side: every pane's case, so moving between panes redraws at once.
+            const idxs = _overlayPaletteInPane() ? detachedDimIdx.map((_, i) => _comparePaneHoverIndices(i)) : [indices];
+            _overlaySids.forEach(ovSid => planes.forEach(p => idxs.forEach(idx => {
+                const key = _overlayCountKey(ovSid, p, idx);
                 if (_overlayCountCache.has(key) || _overlayCountPending.has(key)) return;
-                _fetchOverlayCounts(ovSid, p).then(() => {
+                _fetchOverlayCounts(ovSid, p, idx).then(() => {
                     const now = _overlayStripPlanes();
-                    if (_overlaySids.includes(ovSid) && now.some(q => _overlayCountKey(ovSid, q) === key)) _renderOverlayPalette();
+                    const cur = _overlayStripIndices();
+                    if (_overlaySids.includes(ovSid) && now.some(q => _overlayCountKey(ovSid, q, cur) === key)) _renderOverlayPalette();
                 });
-            }));
+            })));
         }
 
         function _overlayCountsFor(i, label, p) {
-            const data = _overlayCountCache.get(_overlayCountKey(_overlaySids[i], p));
+            const data = _overlayCountCache.get(_overlayCountKey(_overlaySids[i], p, _overlayStripIndices()));
             const all = data?.counts?.['0'];
             if (!all) return null;
             if (label === null) return all;
@@ -23921,7 +23952,8 @@
                 // New case, view or ortho layout. Redraw at once when the counts
                 // are already here (or the strip set changed shape); otherwise
                 // keep the old strips until the fetch lands and redraws.
-                const ready = _overlaySids.every(ovSid => planes.every(p => _overlayCountCache.has(_overlayCountKey(ovSid, p))));
+                const idx = _overlayStripIndices();
+                const ready = _overlaySids.every(ovSid => planes.every(p => _overlayCountCache.has(_overlayCountKey(ovSid, p, idx))));
                 const strips = _overlayPaletteRows[0].strips || [];
                 if (ready || strips.length !== planes.length || strips.some((st, k) => st.plane.axis !== planes[k].axis)) {
                     _renderOverlayPalette();
@@ -23929,10 +23961,11 @@
                 }
                 _ensureOverlaySliceCounts();
             }
+            const stripIdx = _overlayStripIndices();
             for (const row of _overlayPaletteRows) {
                 let absent = false;
                 (row.strips || []).forEach((st, k) => {
-                    const s = indices[st.plane.axis];
+                    const s = stripIdx[st.plane.axis];
                     if (!st.counts || s == null) return;
                     const x = ((s + 0.5) / st.counts.length) * _OVP_STRIP_W;
                     const tick = st.el.querySelector('.overlay-palette-tick');
@@ -24017,6 +24050,25 @@
             if (!el || !host || !anchor) return;
             if (el.parentElement !== host) host.appendChild(el);
             const hostRect = host.getBoundingClientRect();
+            // Side by side: small, in the bottom-left corner of the hovered pane's image.
+            const pane = _overlayPalettePane();
+            const canvas = pane >= 0 ? compareCanvases[pane] : null;
+            el.classList.toggle('in-pane', !!canvas);
+            if (canvas) {
+                const c = canvas.getBoundingClientRect();
+                const p = (canvas.closest('.compare-pane') || canvas).getBoundingClientRect();
+                const left = Math.max(c.left, p.left), right = Math.min(c.right, p.right);
+                const top = Math.max(c.top, p.top), bottom = Math.min(c.bottom, p.bottom);
+                el.classList.remove('docked');
+                el.style.left = `${Math.round(left - hostRect.left + 8)}px`;
+                el.style.right = 'auto';
+                el.style.top = 'auto';
+                el.style.bottom = `${Math.max(0, Math.round(hostRect.bottom - bottom + 8))}px`;
+                el.style.maxWidth = `${Math.max(60, Math.round(right - left - 16))}px`;
+                el.style.maxHeight = `${Math.max(40, Math.round(bottom - top - 16))}px`;
+                return;
+            }
+            el.style.removeProperty('bottom');
             const anchorRect = anchor.getBoundingClientRect();
             // Sit flush against the right edge of the view, as tall as the view.
             // Only when there is no room beside it (or the view is an ortho pane),
@@ -24061,7 +24113,8 @@
         function _reconcileOverlayPalette() {
             const el = document.getElementById('overlay-palette');
             if (!el) return;
-            const show = _overlaySids.length > 0 && !_overlayPaletteHidden;
+            const show = _overlaySids.length > 0 && !_overlayPaletteHidden
+                && (!_overlayPaletteInPane() || _overlayPalettePane() >= 0);
             if (show) _renderOverlayPalette();
             if (show) _installOverlayPaletteHover();
             _reconcileOverlayPaletteAnchor();
@@ -24071,6 +24124,8 @@
                 });
             }
             el.classList.toggle('visible', show);
+            // The render above ran while still hidden, which skips the ticks.
+            if (show) _syncOverlayPaletteSlice();
             el.setAttribute('aria-hidden', show ? 'false' : 'true');
             if (!show) _overlayMenuOpen = false;
             _reconcileOverlayMenu();
