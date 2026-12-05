@@ -85,3 +85,22 @@ The display range comes back too, unless the file has changed since. Options
 given at launch, such as `--index` or `--cmap`, take precedence. Views are
 kept in `~/.arrayview/view_memory.json`; a comparison of several arrays is not
 remembered.
+
+## Open from the file manager
+
+```bash
+arrayview --install-desktop
+```
+
+adds ArrayView to the right-click **Open With** menu of your file manager on
+Linux, macOS (Finder) and Windows (Explorer). It is set up for your user only
+and needs no admin rights. ArrayView is offered for array files (`.npy`,
+`.npz`, `.nii`, `.nii.gz`, `.mat`, `.h5`, `.tif`, `.pt`, `.gipl`, `.dcm`); it
+does not take over double-click from a program that already opened them.
+
+Run it from a permanent install (for example `uv tool install arrayview`), not
+from `uvx`: the menu entry points at the ArrayView that created it. On Windows
+and macOS, ArrayView is also listed for every `.gz` file, because those systems
+cannot tell `.nii.gz` apart from other gzip files.
+
+`arrayview --uninstall-desktop` removes it again.

@@ -468,6 +468,9 @@ tried, no page errors.
 | 21 | VS Code Remote SSH | vscode tab | small | never verified |
 | 22 | VS Code local (no remote) | vscode tab | small | never verified |
 | 23 | VS Code local window, file in an SSH FS folder on another machine (opener 0.15.81) | vscode tab | small `.npy` on roodnoot | **2026-11-23 `real host`, by the user**: one click on a 5x64x256x256 array showed it in a tab. Mac window, SSH FS 1.27.0, ssh through a shared connection. Repeat clicks, closing the tab and shutdown of the server on the other machine were not checked |
+| 37 | File manager right-click → Open With, local desktop Linux (`arrayview --install-desktop`) | default for a launch with no terminal | small | **2026-12-02 `component`** — installed into a scratch `XDG_DATA_HOME`: `.npy .npz .nii .nii.gz .mat .h5 .tif .pt .gipl .gipl.gz` all list ArrayView (`gio mime`), `.tar.gz` does not, previous double-click apps kept, uninstall removes every file. The click itself and the first frame: `unavailable` (no display on this host), never verified. |
+| 38 | Finder right-click → Open With, macOS (`arrayview --install-desktop`, wrapper app in `~/Applications`) | default for a launch with no terminal | small | never verified — written on Linux, never run on a Mac |
+| 39 | Explorer right-click → Open with, Windows (`arrayview --install-desktop`, per-user registry) | default for a launch with no terminal | small | never verified — written on Linux, never run on Windows |
 
 ### Lifecycle (cuts across every row above)
 

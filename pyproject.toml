@@ -43,6 +43,9 @@ dependencies = [
 [project.scripts]
 arrayview = "arrayview._launcher:arrayview"
 
+[project.gui-scripts]
+arrayview-gui = "arrayview._launcher:arrayview"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/arrayview"]
 

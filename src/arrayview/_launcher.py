@@ -6188,8 +6188,29 @@ def arrayview():
         default="lazy",
         help="Directory collection loading policy (default: lazy).",
     )
+    parser.add_argument(
+        "--install-desktop",
+        action="store_true",
+        help=(
+            "Add ArrayView to the file manager's right-click 'Open With' menu "
+            "(Linux, macOS, Windows). Per-user, no admin rights."
+        ),
+    )
+    parser.add_argument(
+        "--uninstall-desktop",
+        action="store_true",
+        help="Remove the 'Open With' entry added by --install-desktop.",
+    )
     args = parser.parse_args()
     _session_mod._verbose = args.verbose
+    if args.install_desktop or args.uninstall_desktop:
+        from arrayview import _desktop  # noqa: PLC0415
+
+        if args.uninstall_desktop:
+            _desktop.uninstall_desktop()
+        else:
+            _desktop.install_desktop()
+        return
     vfield_components_dim = None
 
     # --diagnose: print detection results and exit
