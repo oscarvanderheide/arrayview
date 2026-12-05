@@ -933,6 +933,35 @@
                 transition: transform 80ms ease-out, width 80ms ease-out;
             }
         }
+        /* Dragging a dim on the expanded bar: its slash tips over into a rail
+           under the label (same fill), and stands back up on release. */
+        #dim-drag-rail {
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 2px;
+            border-radius: 1px;
+            pointer-events: none;
+            z-index: 41;
+            transform-origin: 0 50%;
+            transition: transform 170ms ease, width 170ms ease;
+        }
+        #dim-drag-rail .dim-drag-knob {
+            position: absolute;
+            top: -2px;
+            width: 2px;
+            height: 6px;
+            margin-left: -1px;
+            border-radius: 1px;
+            background: var(--active-dim);
+            opacity: 0;
+            transition: opacity 0.1s ease;
+        }
+        #dim-drag-rail.out .dim-drag-knob { opacity: 1; transition-delay: 0.1s; }
+        #info.dim-drag-tipped .active-dim.dim-label .dim-slash { opacity: 0; transition: none; }
+        @media (prefers-reduced-motion: reduce) {
+            #dim-drag-rail { transition: transform 60ms ease-out, width 60ms ease-out; }
+        }
         #info .dim-label .dim-size {
             display: inline-block;
             max-width: 0;
@@ -47565,6 +47594,93 @@
             renderInfo();
         }
 
+        // Drag on a dim label (expanded bar): the slash tips over and stretches
+        // into a rail under the label, filled like the slash, and stands back
+        // up on release. Shown once the press is held or moves, so a plain
+        // click does not flash it. Not for the side-by-side dim (its slash
+        // carries one band per pane) or the vector-field time dim.
+        const DIM_DRAG_RAIL_MS = 170, DIM_DRAG_RAIL_HOLD_MS = 160;
+        let _dimDragRail = null; // { d, out, leaving, timer }
+        function _dimDragRailParts(d) {
+            const info = document.getElementById('info');
+            if (!info || !info.classList.contains('dimbar-expanded')) return null;
+            if (d === VFIELD_T_DIM || (detachedDimMode && d === detachedDim)) return null;
+            const label = info.querySelector(`.active-dim.dim-label[data-dim="${d}"]`);
+            const slash = label && label.querySelector('.dim-slash');
+            if (!slash || !label.querySelector('.dim-idx')) return null;
+            return { info, label, slash };
+        }
+        function _reconcileDimDragRail() {
+            const st = _dimDragRail;
+            let rail = document.getElementById('dim-drag-rail');
+            const info = document.getElementById('info');
+            const parts = st && (st.out || st.leaving) ? _dimDragRailParts(st.d) : null;
+            if (!parts) {
+                if (rail) rail.remove();
+                if (info) info.classList.remove('dim-drag-tipped');
+                if (st && (st.out || st.leaving)) { clearTimeout(st.timer); _dimDragRail = null; }
+                return;
+            }
+            // The slash glyph's pose: from its lower-left end, along its stroke.
+            const s = parts.slash.getBoundingClientRect();
+            const rest = () => {
+                rail.style.width = `${s.height * 0.6}px`;
+                rail.style.transform = `translate3d(${s.left + s.width * 0.3}px, ${s.bottom - s.height * 0.27}px, 0) rotate(-66deg)`;
+            };
+            if (!rail) {
+                rail = document.createElement('span');
+                rail.id = 'dim-drag-rail';
+                rail.setAttribute('aria-hidden', 'true');
+                rail.innerHTML = '<span class="dim-drag-knob"></span>';
+                document.body.appendChild(rail);
+                rail.style.transition = 'none';
+                rest();
+                rail.offsetWidth;
+                rail.style.transition = '';
+            }
+            parts.info.classList.add('dim-drag-tipped');
+            const cs = getComputedStyle(document.documentElement);
+            const fill = cs.getPropertyValue('--active-dim').trim();
+            const track = `color-mix(in srgb, ${fill} 32%, ${cs.getPropertyValue('--muted').trim()})`;
+            const pct = (indices[st.d] / Math.max(1, shape[st.d] - 1)) * 100;
+            rail.style.background = `linear-gradient(to right, ${fill} ${pct}%, ${track} ${pct}%)`;
+            rail.firstChild.style.left = `${pct}%`;
+            if (st.leaving) {
+                rail.classList.remove('out');
+                rest();
+            } else {
+                const l = parts.label.getBoundingClientRect();
+                rail.classList.add('out');
+                rail.style.width = `${l.width}px`;
+                rail.style.transform = `translate3d(${l.left}px, ${l.bottom + 2}px, 0) rotate(0deg)`;
+            }
+        }
+        function _dimDragRailPress(d) {
+            if (_dimDragRail) clearTimeout(_dimDragRail.timer);
+            const st = { d, out: false, leaving: false, timer: 0 };
+            st.timer = setTimeout(() => _dimDragRailShow(st), DIM_DRAG_RAIL_HOLD_MS);
+            _dimDragRail = st;
+        }
+        function _dimDragRailShow(st = _dimDragRail) {
+            if (!st || st !== _dimDragRail || st.out) return;
+            clearTimeout(st.timer);
+            st.out = true;
+            _reconcileDimDragRail();
+        }
+        function _dimDragRailRelease() {
+            const st = _dimDragRail;
+            if (!st) return;
+            clearTimeout(st.timer);
+            if (!st.out) { _dimDragRail = null; _reconcileDimDragRail(); return; }
+            st.leaving = true;
+            _reconcileDimDragRail();
+            st.timer = setTimeout(() => {
+                if (_dimDragRail !== st) return;
+                _dimDragRail = null;
+                _reconcileDimDragRail();
+            }, DIM_DRAG_RAIL_MS);
+        }
+
         // Drag on a dim label to scrub through that dimension
         let _trackDrag = null; // { d, isVfield }
         infoEl.addEventListener('mousedown', (e) => {
@@ -47578,6 +47694,7 @@
             // Activate the dragged dim immediately
             if (d !== VFIELD_T_DIM && activeDim !== d) _activateDimLabel(d);
             _trackDrag = { d, isVfield: d === VFIELD_T_DIM };
+            _dimDragRailPress(d);
             document.body.style.userSelect = 'none';
         });
         document.addEventListener('mousemove', (e) => {
@@ -47595,6 +47712,8 @@
             } else {
                 indices[d] = Math.round(pct * (shape[d] - 1));
                 renderInfo();
+                if (_dimDragRail && _dimDragRail.out) _reconcileDimDragRail();
+                else _dimDragRailShow();
                 if (compareQmriActive) compareQmriViews.forEach(v => compareQmriRender(v));
                 else if (compareMvActive) compareMvViews.forEach(v => compareMvRender(v));
                 else if (multiViewActive) { _maybeAutoRecomputeRange(d); mvViews.forEach(v => { mvDrawFrame(v); mvRender(v); }); }
@@ -47607,6 +47726,7 @@
         document.addEventListener('mouseup', (e) => {
             if (!_trackDrag) return;
             document.body.style.userSelect = '';
+            _dimDragRailRelease();
             saveState();
             _trackDrag = null;
             sink.focus();
