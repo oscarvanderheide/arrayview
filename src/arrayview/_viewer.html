@@ -11363,8 +11363,21 @@
         // name shares and the middle that tells it apart. Splits only at
         // separators, and every name keeps a word of its own.
         const _NAME_SEP_RE = /^[_\-.\/\\\s()]+$/;
+        // Memoized: the sibling scan is O(n^2) and side-by-side pane labels
+        // ask for all case names every slice step (484 cases x 6 panes made
+        // scrolling stall ~250 ms per step). Results are read-only.
+        const _arrayNamePartsCache = new Map();
         function _arrayNameParts(names) {
             if (!names.length) return [];
+            const cacheKey = names.map(String).join('\u0000');
+            const cached = _arrayNamePartsCache.get(cacheKey);
+            if (cached) return cached;
+            const result = _arrayNamePartsUncached(names);
+            if (_arrayNamePartsCache.size >= 16) _arrayNamePartsCache.delete(_arrayNamePartsCache.keys().next().value);
+            _arrayNamePartsCache.set(cacheKey, result);
+            return result;
+        }
+        function _arrayNamePartsUncached(names) {
             const toks = names.map(n => String(n).split(/([_\-.\/\\\s()]+)/).filter(Boolean));
             const hasWord = ts => ts.some(t => !_NAME_SEP_RE.test(t));
             let h = 0, t = 0;
