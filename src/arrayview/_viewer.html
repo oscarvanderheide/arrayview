@@ -47833,12 +47833,13 @@
                 if (_bumpDetachedDimPair(delta)) return;
             }
             if (multiViewActive) return;
-            // A thinned mosaic: scrolling moves the shown slices by one, unless
-            // the pointer is on another dim in the dim bar.
-            if (dim_z >= 0 && _mosaicGridPlain()
+            // A thinned mosaic: scrolling moves the shown slices by one while
+            // the mosaic's own dim is the selected one. With another dim
+            // selected (h/l, e.g. slices under a cases mosaic) the wheel
+            // scrolls that dim instead; it used to fall back to the mosaic.
+            if (dim_z >= 0 && _mosaicGridPlain() && _isMosaicDim(activeDim)
                 && !(hoveredDim >= 0 && !_isMosaicDim(hoveredDim) && hoveredDim !== dim_x && hoveredDim !== dim_y)) {
-                const md = [_isMosaicDim(activeDim) ? activeDim : -1, dim_z, _mosaicDim2()]
-                    .find(d => d >= 0 && _mosaicSel(d).thinned);
+                const md = _mosaicSel(activeDim).thinned ? activeDim : undefined;
                 if (md !== undefined) {
                     const dl = _wheelIndexDelta(md, e);
                     if (dl) _mosaicShift(md, Math.sign(dl));
