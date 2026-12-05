@@ -522,6 +522,9 @@ class _ProgressiveNiftiJob:
         self._cancelled = False
         self._error = None
         self.future = None
+        # Requests blocked on this job right now; guarded by the series'
+        # _progressive_lock. A job somebody waits on is never cancelled.
+        self.waiters = 0
 
     def cancel(self):
         with self._condition:
@@ -618,6 +621,11 @@ class _ProgressiveNiftiJob:
 
 _PROGRESSIVE_NIFTI_POOL = None
 _PROGRESSIVE_NIFTI_OVERLAY_POOL = None
+# Unfinished gzip decodes per series before idle ones are cancelled, and the
+# base decode workers. Side by side shows up to 6 cases at once; with 2 workers
+# they queued three deep behind each other.
+_PROGRESSIVE_JOB_LIMIT = 4
+_PROGRESSIVE_NIFTI_WORKERS = 4
 _PROGRESSIVE_NIFTI_POOL_LOCK = threading.Lock()
 
 
@@ -636,7 +644,8 @@ def _get_progressive_nifti_pool(*, overlay_prefetch=False):
             return _PROGRESSIVE_NIFTI_OVERLAY_POOL
         if _PROGRESSIVE_NIFTI_POOL is None or _PROGRESSIVE_NIFTI_POOL._shutdown:
             _PROGRESSIVE_NIFTI_POOL = ThreadPoolExecutor(
-                max_workers=2, thread_name_prefix="arrayview-nifti"
+                max_workers=_PROGRESSIVE_NIFTI_WORKERS,
+                thread_name_prefix="arrayview-nifti",
             )
         return _PROGRESSIVE_NIFTI_POOL
 
@@ -1100,11 +1109,17 @@ class _ProgressiveNiftiSeriesMixin:
                 spec = _progressive_nifti_spec(filepath)
                 if spec is None:
                     return None
-                # Keep the visible patient and one neighbor requested by the
-                # existing collection prefetch. A third cold request cancels
-                # the oldest unfinished decode instead of growing a queue.
-                while len(self._progressive_jobs) >= 2:
-                    old_key, old_job = next(iter(self._progressive_jobs.items()))
+                # Bound the decode queue by cancelling the oldest decode that
+                # nobody is waiting on (a scrolled-past patient still finishing
+                # its volume). Never cancel one a request is blocked on: side
+                # by side panes each wait on their own case, and cancelling
+                # them closed those panes' sockets (2026-12-04, 6 BraTS panes,
+                # 3 stayed empty).
+                idle = [
+                    (k, j) for k, j in self._progressive_jobs.items() if j.waiters == 0
+                ]
+                while idle and len(self._progressive_jobs) >= _PROGRESSIVE_JOB_LIMIT:
+                    old_key, old_job = idle.pop(0)
                     old_job.cancel()
                     self._progressive_jobs.pop(old_key, None)
 
@@ -1124,6 +1139,7 @@ class _ProgressiveNiftiSeriesMixin:
                 job.future = _get_progressive_nifti_pool(
                     overlay_prefetch=overlay_prefetch
                 ).submit(job.run)
+            job.waiters += 1
         try:
             # The request that starts the job waits on just the one plane, so
             # the first frame of a fresh file shows up as soon as the decoder
@@ -1141,6 +1157,9 @@ class _ProgressiveNiftiSeriesMixin:
             raise
         except Exception:
             return None
+        finally:
+            with self._progressive_lock:
+                job.waiters -= 1
 
 
 class _NiftiSeries(_ProgressiveNiftiSeriesMixin, _ScatteredRegionMixin):
