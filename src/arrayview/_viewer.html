@@ -4209,6 +4209,8 @@
         .cq-row-name > span { padding: 0 2px; }
         /* Dims shown all at once by a mode ("s" side by side, "q" qMRI maps). */
         #info .dim-spread-set, #info .dim-mode-letter { color: #a78bfa; -webkit-text-fill-color: #a78bfa; }
+        /* Compact bar: the s is centred over a 3ch underline that carries one tick per pane. */
+        #info:not(.dimbar-expanded) .dim-spread-set { display: inline-block; min-width: 3ch; text-align: center; }
         /* Across: the ↓ glyph turned (the → glyph is small and low in monospace fonts). */
         #info .dim-mosaic-across { display: inline-block; transform: rotate(-90deg); }
         /* On the image: white like every corner name, brackets a step back. */
@@ -24657,6 +24659,23 @@
             if (pct <= 0) return `<span class="dim-slash" style="background:linear-gradient(to top,${mutedColor} 0%,${mutedColor} 100%);">/</span>`;
             return `<span class="dim-slash" style="background:linear-gradient(to top,${fillColor} ${pct}%,${mutedColor} ${pct}%);">/</span>`;
         }
+        // Side by side: the slash is a track with one band per pane at its
+        // index's height (no fill); the pane under the mouse is bright.
+        function _spreadSlash(size, active, playing) {
+            const style = getComputedStyle(document.documentElement);
+            const muted = style.getPropertyValue('--muted').trim();
+            const fill = active ? style.getPropertyValue('--active-dim').trim() : muted;
+            const track = active ? `color-mix(in srgb, ${fill} 32%, ${muted})` : style.getPropertyValue('--subtle').trim();
+            const on = style.getPropertyValue('--text').trim();
+            const hover = _spreadTargetPane();
+            // The glyph's ink covers about 18%..86% of the line box.
+            const LO = 18, HI = 86, H = 5.5;
+            const stops = detachedDimIdx
+                .map((v, p) => ({ y: LO + (v / Math.max(1, size - 1)) * (HI - LO), c: p === hover ? on : fill }))
+                .sort((a, b) => a.y - b.y)
+                .flatMap(b => [`${track} ${b.y - H / 2}%`, `${b.c} ${b.y - H / 2}%`, `${b.c} ${b.y + H / 2}%`, `${track} ${b.y + H / 2}%`]);
+            return `<span class="dim-slash" style="background:linear-gradient(to top,${track} 0%,${stops.join(',')},${track} 100%);">/</span>`;
+        }
         function dimSlash(pct, active, playing, isVfieldT) {
             const style = getComputedStyle(document.documentElement);
             const muted = style.getPropertyValue('--muted').trim();
@@ -24741,9 +24760,28 @@
             const fill = cs.getPropertyValue('--active-dim').trim();
             const muted = cs.getPropertyValue('--muted').trim();
             const track = `color-mix(in srgb, ${fill} 32%, ${muted})`;
-            marker.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0)`;
-            marker.style.width = `${Math.max(0, rect.w)}px`;
-            marker.style.background = `linear-gradient(to right, ${fill} ${f * 100}%, ${track} ${f * 100}%)`;
+            const w = Math.max(0, rect.w);
+            if (detachedDimMode && activeDim === detachedDim && detachedDimIdx.length > 1) {
+                // Side by side: a plain track with one 2x3px tick per pane,
+                // the pane under the mouse bright.
+                const on = cs.getPropertyValue('--text').trim();
+                const hover = _spreadTargetPane();
+                const size = Math.max(1, shape[detachedDim] - 1);
+                const ticks = detachedDimIdx.map((v, p) => {
+                    const c = p === hover ? on : fill;
+                    return `linear-gradient(${c},${c}) ${Math.round((v / size) * Math.max(0, w - 2))}px 0/2px 3px no-repeat`;
+                });
+                if (hover >= 0) ticks.unshift(ticks.splice(hover, 1)[0]);
+                marker.style.transform = `translate3d(${rect.x}px, ${rect.y - 1}px, 0)`;
+                marker.style.height = '3px';
+                marker.style.width = `${w}px`;
+                marker.style.background = `${ticks.join(',')},linear-gradient(${track},${track}) 0 1px/100% 1px no-repeat`;
+            } else {
+                marker.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0)`;
+                marker.style.height = '';
+                marker.style.width = `${w}px`;
+                marker.style.background = `linear-gradient(to right, ${fill} ${f * 100}%, ${track} ${f * 100}%)`;
+            }
             marker.style.opacity = opacity;
             if (instant) {
                 marker.offsetWidth;
@@ -24986,9 +25024,8 @@
                     const cls = (active || playing) ? `${dimCls} dim-label` : 'dim-label';
                     // Same look as any dim, cases too (their names sit on the panes).
                     const body = _detachedDimStackHTML();
-                    // The slash fills like any dim's, from the first pane's index.
-                    const pct = Math.round((detachedDimIdx[0] ?? 0) / Math.max(1, shape[i] - 1) * 100);
-                    const slash = shape[i] > 1 ? dimSlash(pct, active, playing, false) : '<span class="dim-size">/</span>';
+                    // The slash carries one band per pane, at its index's height.
+                    const slash = shape[i] > 1 ? _spreadSlash(shape[i], active, playing) : '<span class="dim-size">/</span>';
                     return `<span class="${cls}" ${d}>${body}${slash}<span class="dim-size">${shape[i]}</span></span>`;
                 }
                 if (projectionMode > 0 && i === projectionDim) {
