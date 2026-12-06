@@ -947,6 +947,14 @@
             transition: transform 170ms ease;
             will-change: transform;
         }
+        #dim-drag-rail .dim-drag-fill {
+            position: absolute;
+            inset: 0;
+            border-radius: 1px;
+            background: var(--active-dim);
+            transform-origin: 0 50%;
+        }
+        #dim-drag-rail.settling .dim-drag-fill { transition: transform 170ms ease; }
         #dim-drag-rail .dim-drag-knob {
             position: absolute;
             top: -2px;
@@ -24753,16 +24761,17 @@
             const r = label.getBoundingClientRect();
             return { x: r.left, y: r.bottom, w: r.width };
         }
+        function _activeDimIsViewing() {
+            return !multiViewActive && !compareMvActive && !qmriMvActive
+                && (activeDim === dim_x || activeDim === dim_y);
+        }
         function _activeDimScrollFraction() {
             if (activeDim === VFIELD_T_DIM) {
                 return vfieldNTimes > 1 ? vfieldT / Math.max(1, vfieldNTimes - 1) : 0;
             }
             // In single-pane views the displayed axes (x/y) are "viewing" dims,
             // not scrolled through — a selected viewing dim reads as fully filled.
-            if (!multiViewActive && !compareMvActive && !qmriMvActive
-                    && (activeDim === dim_x || activeDim === dim_y)) {
-                return 1;
-            }
+            if (_activeDimIsViewing()) return 1;
             const sz = shape[activeDim];
             if (!sz || sz <= 1) return 0;
             const idx = detachedDimMode && activeDim === detachedDim
@@ -24808,10 +24817,16 @@
                 marker.style.width = `${w}px`;
                 marker.style.background = `${ticks.join(',')},linear-gradient(${track},${track}) 0 1px/100% 1px no-repeat`;
             } else {
-                marker.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0)`;
-                marker.style.height = '';
+                // A 2px rail, filled up to the index, with a 2x6px tick there
+                // (same look as the drag rail on the expanded bar). Displayed
+                // axes are not scrolled through: no tick.
+                const rail = `linear-gradient(to right, ${fill} ${f * 100}%, ${track} ${f * 100}%) 0 2px/100% 2px no-repeat`;
+                const tick = _activeDimIsViewing() ? ''
+                    : `linear-gradient(${fill},${fill}) ${Math.round(f * Math.max(0, w - 2))}px 0/2px 6px no-repeat,`;
+                marker.style.transform = `translate3d(${rect.x}px, ${rect.y - 2}px, 0)`;
+                marker.style.height = '6px';
                 marker.style.width = `${w}px`;
-                marker.style.background = `linear-gradient(to right, ${fill} ${f * 100}%, ${track} ${f * 100}%)`;
+                marker.style.background = tick + rail;
             }
             marker.style.opacity = opacity;
             if (instant) {
@@ -47635,7 +47650,7 @@
                 rail = document.createElement('span');
                 rail.id = 'dim-drag-rail';
                 rail.setAttribute('aria-hidden', 'true');
-                rail.innerHTML = '<span class="dim-drag-knob"></span>';
+                rail.innerHTML = '<span class="dim-drag-fill"></span><span class="dim-drag-knob"></span>';
                 document.body.appendChild(rail);
             }
             // The rail is always the label's width and is shrunk with scaleX,
@@ -47645,34 +47660,49 @@
             const s = parts.slash.getBoundingClientRect();
             const l = parts.label.getBoundingClientRect();
             rail.style.width = `${l.width}px`;
+            // Measured on the glyph: its stroke runs from (0.29w, 0.3h up)
+            // at -69.5deg for 0.585h; its ink spans 0.255h..0.786h of the box,
+            // which is what its bottom-up fill is spread over.
             const rest = () => {
-                const k = (s.height * 0.6) / Math.max(1, l.width);
-                rail.style.transform = `translate3d(${s.left + s.width * 0.3}px, ${s.bottom - s.height * 0.27}px, 0) rotate(-66deg) scaleX(${k})`;
+                const k = (s.height * 0.585) / Math.max(1, l.width);
+                rail.style.transform = `translate3d(${s.left + s.width * 0.29}px, ${s.bottom - s.height * 0.3}px, 0) rotate(-69.5deg) scaleX(${k})`;
             };
+            const frac = indices[st.d] / Math.max(1, shape[st.d] - 1);
+            const restFrac = Math.max(0, Math.min(1, (frac - 0.255) / (0.786 - 0.255)));
+            const fillEl = rail.firstChild, knob = rail.lastChild;
             if (fresh) {
                 rail.style.transition = 'none';
                 rest();
+                fillEl.style.transform = `scaleX(${restFrac})`;
                 rail.offsetWidth;
                 rail.style.transition = '';
+                // Fill eases with the tip-over, then follows the drag at once.
+                rail.classList.add('settling');
+                clearTimeout(st.settleTimer);
+                st.settleTimer = setTimeout(() => { if (!st.leaving) rail.classList.remove('settling'); }, DIM_DRAG_RAIL_MS);
             }
             parts.info.classList.add('dim-drag-tipped');
             const cs = getComputedStyle(document.documentElement);
             const fill = cs.getPropertyValue('--active-dim').trim();
             const track = `color-mix(in srgb, ${fill} 32%, ${cs.getPropertyValue('--muted').trim()})`;
-            const pct = (indices[st.d] / Math.max(1, shape[st.d] - 1)) * 100;
-            rail.style.background = `linear-gradient(to right, ${fill} ${pct}%, ${track} ${pct}%)`;
-            rail.firstChild.style.left = `${pct}%`;
+            rail.style.background = track;
+            fillEl.style.background = fill;
+            knob.style.left = `${frac * 100}%`;
             if (st.leaving) {
+                clearTimeout(st.settleTimer);
+                rail.classList.add('settling');
                 rail.classList.remove('out');
                 rest();
+                fillEl.style.transform = `scaleX(${restFrac})`;
             } else {
+                fillEl.style.transform = `scaleX(${frac})`;
                 rail.classList.add('out');
                 rail.style.transform = `translate3d(${l.left}px, ${l.bottom + 2}px, 0) rotate(0deg) scaleX(1)`;
             }
         }
         function _dimDragRailPress(d) {
             if (_dimDragRail) clearTimeout(_dimDragRail.timer);
-            const st = { d, out: false, leaving: false, timer: 0 };
+            const st = { d, out: false, leaving: false, timer: 0, settleTimer: 0 };
             st.timer = setTimeout(() => _dimDragRailShow(st), DIM_DRAG_RAIL_HOLD_MS);
             _dimDragRail = st;
         }
