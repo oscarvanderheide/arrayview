@@ -47841,6 +47841,30 @@
             if (rail) rail.addEventListener('transitionend', onEnd);
             st.timer = setTimeout(done, DIM_DRAG_RAIL_MS * 4);
         }
+        // Wheel over a dim label: same look as a drag (tick shown, cursor
+        // hidden) while the wheel keeps turning; released when it stops or
+        // the mouse moves.
+        const DIM_WHEEL_IDLE_MS = 600;
+        function _dimWheelRailNudge(d, x, y) {
+            if (_trackDrag) return;
+            let st = _dimDragRail;
+            if (!st || !st.wheel || st.d !== d || st.leaving) {
+                if (st) clearTimeout(st.timer);
+                st = { d, out: true, leaving: false, timer: 0, wheel: true, idle: 0, x, y };
+                _dimDragRail = st;
+            }
+            st.x = x; st.y = y;
+            _reconcileDimDragRail();
+            _scheduleActiveDimUnderline(document.getElementById('info'));
+            clearTimeout(st.idle);
+            st.idle = setTimeout(() => _dimWheelRailEnd(), DIM_WHEEL_IDLE_MS);
+        }
+        function _dimWheelRailEnd() {
+            const st = _dimDragRail;
+            if (!st || !st.wheel || st.leaving) return;
+            clearTimeout(st.idle);
+            _dimDragRailRelease();
+        }
 
         // Drag on a dim label to scrub through that dimension
         let _trackDrag = null; // { d, isVfield }
@@ -47859,6 +47883,8 @@
             document.body.style.userSelect = 'none';
         });
         document.addEventListener('mousemove', (e) => {
+            const ws = _dimDragRail;
+            if (ws && ws.wheel && !ws.leaving && Math.hypot(e.clientX - ws.x, e.clientY - ws.y) > 3) _dimWheelRailEnd();
             if (!_trackDrag) return;
             const { d, isVfield } = _trackDrag;
             // Use the whole dim-label span as the scrub target
@@ -47959,6 +47985,7 @@
             // Activate the hovered dim (make it yellow)
             if (activeDim !== hoveredDim) { activeDim = hoveredDim; }
             renderInfo();
+            _dimWheelRailNudge(hoveredDim, e.clientX, e.clientY);
             if (compareQmriActive) {
                 _maybeAutoRecomputeRange(hoveredDim);
                 compareQmriViews.forEach(v => compareQmriRender(v));
