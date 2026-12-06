@@ -24758,6 +24758,28 @@
         let _dimUnderlineFollowing = false;
         let _dimUnderlineSlide = null;
         let _dimbarActive = null, _dimbarLetters = '';
+        const _DIM_ACTIVE_LABEL_SEL = '.active-dim.dim-label, .active-vfield-t.dim-label';
+        // The bar morph in progress (_dimBarCrossfade): the underline glides on the pieces' clock.
+        let _dimBarMorph = null;
+        // Held copies of the old bar, waiting for their morph (_dimBarCopy): the underline stays put.
+        const _dimBarCopies = new Set();
+        function _dimBarCopyPending() {
+            const now = performance.now();
+            for (const c of _dimBarCopies) {
+                if (!c.isConnected || now - c._t0 > 1500) _dimBarCopies.delete(c);
+            }
+            return _dimBarCopies.size > 0;
+        }
+        // Where the underline was last drawn (viewport x, bottom of label y, width) and its fill.
+        let _dimUnderlineLast = null;
+        // y of cubic-bezier(x1, y1, x2, y2) at progress t, as CSS evaluates it.
+        function _bezierEase(t, x1, y1, x2, y2) {
+            if (t <= 0) return 0; if (t >= 1) return 1;
+            const bx = s => 3 * x1 * s * (1 - s) * (1 - s) + 3 * x2 * s * s * (1 - s) + s * s * s;
+            let lo = 0, hi = 1, s = t;
+            for (let i = 0; i < 24; i++) { s = (lo + hi) / 2; if (bx(s) < t) lo = s; else hi = s; }
+            return 3 * y1 * s * (1 - s) * (1 - s) + 3 * y2 * s * s * (1 - s) + s * s * s;
+        }
         function _dimUnderlineSlideCheck(info) {
             const active = info.querySelector('.active-dim.dim-label, .active-vfield-t.dim-label')?.dataset.dim ?? null;
             const letters = [...info.querySelectorAll('.dim-axis-letter')]
@@ -24861,7 +24883,9 @@
         }
         function _updateActiveDimUnderline(info) {
             if (!info) return;
-            const toRect = _activeDimUnderlineViewportRect(info);
+            // The old bar is held up until its pieces start to move: so is the underline.
+            if (_dimBarCopyPending()) return;
+            let toRect = _activeDimUnderlineViewportRect(info);
             const marker = _ensureDimUnderlineMarker();
             if (!toRect) {
                 marker.remove();
@@ -24872,8 +24896,19 @@
             let fraction = _activeDimScrollFraction();
             // Measured from the bar's centre, so it composes with the bar's own glide.
             const barRect = info.getBoundingClientRect(), barMid = barRect.left + barRect.width / 2;
+            // While the bar's pieces travel (a view switch) the underline makes the same move,
+            // on the same clock: from where it was to where the label ends up.
+            const morph = _dimBarMorph && _dimBarMorph.info === info && info.classList.contains('dimbar-morphing') ? _dimBarMorph : null;
             let rel = toRect.x - barMid;
-            if (_dimUnderlineSlide) {
+            if (morph) {
+                _dimUnderlineSlide = null;
+                const a = morph.clock?.currentTime;
+                const p = _bezierEase(Math.max(0, Math.min(1, (a == null ? performance.now() - morph.t0 : +a) / morph.ms)), .65, 0, .35, 1);
+                const f = morph.from, k = (u, v) => u + (v - u) * p;
+                toRect = { x: k(f.x, morph.to.x), y: k(f.y, morph.to.y), w: k(f.w, morph.to.w) };
+                fraction = k(f.f, fraction);
+                rel = toRect.x - barMid;
+            } else if (_dimUnderlineSlide) {
                 const { from, start } = _dimUnderlineSlide;
                 const t = (performance.now() - start) / DIM_UNDERLINE_SLIDE_MS;
                 if (t >= 1) _dimUnderlineSlide = null;
@@ -24890,12 +24925,13 @@
             const settling = !!_dimUnderlineTimer;
             const infoVisible = _dimUnderlineInfoVisible(info);
             _dimUnderlineShown = { rel, w: toRect.w, f: fraction };
+            _dimUnderlineLast = { x: toRect.x, y: toRect.y, w: toRect.w, f: fraction };
             const hidden = _crossfading || settling || !_dimUnderlineStartupReady || document.body.classList.contains('av-loading') || (info.classList.contains('dimbar-expanded') && _dimMarkerSlash);
             // While the bar fades (immersive), the underline is part of it: same opacity, same frame.
             const following = !hidden && !infoVisible;
             const wasFollowing = _dimUnderlineFollowing;
             _dimUnderlineFollowing = following;
-            _placeDimUnderline(marker, toRect, fraction, !_dimUnderlinePlaced || _orthoGlideBusy || performance.now() < _quickZoomGlideUntil || settling || !!_dimUnderlineSlide || following || wasFollowing,
+            _placeDimUnderline(marker, toRect, fraction, !_dimUnderlinePlaced || _orthoGlideBusy || performance.now() < _quickZoomGlideUntil || settling || !!_dimUnderlineSlide || !!morph || following || wasFollowing,
                 hidden ? '0' : following ? getComputedStyle(info).opacity : '');
             if (!infoVisible) _dimUnderlineTrackUntil = Math.max(_dimUnderlineTrackUntil, performance.now() + 180);
             _dimUnderlinePlaced = true;
@@ -24907,7 +24943,7 @@
             const tick = () => {
                 _dimUnderlineRaf = 0;
                 _updateActiveDimUnderline(info);
-                if (_orthoGlideBusy || performance.now() < _dimUnderlineTrackUntil) {
+                if (_orthoGlideBusy || performance.now() < _dimUnderlineTrackUntil || _dimBarCopyPending()) {
                     _dimUnderlineRaf = requestAnimationFrame(tick);
                 }
             };
@@ -45106,6 +45142,7 @@
             } finally {
                 holds.forEach(h => h?.cancel());
                 infoCopy?.remove();
+                _scheduleActiveDimUnderline(info, 240);
                 if (_qmriHintHold) { _qmriHintHold = false; _reconcileUI(); }
             }
         }
@@ -45205,7 +45242,7 @@
 
         // Still copy of the dim bar as it looks now. It stands in for the bar until
         // _dimBarCrossfade takes it apart into pieces that travel to their new places.
-        function _dimBarCopy(info) {
+        function _dimBarCopy(info, hold = true) {
             const r = info?.getBoundingClientRect();
             if (!r?.width) return null;
             const g = info.cloneNode(true);
@@ -45220,6 +45257,8 @@
                 .filter(t => t.r && t.r.width);
             document.body.appendChild(g);
             g._from = r;
+            // Held until its morph starts: the underline waits too (not for a plain fade-out copy).
+            if (hold) { g._t0 = performance.now(); _dimBarCopies.add(g); }
             return g;
         }
 
@@ -45303,9 +45342,16 @@
                 if (!o || o.text !== n.text) fade(el, 0, 1, 0.45, 1);
                 else fade(el, 0, 1, 0, 0.6);
             });
+            // The underline makes the same move as the pieces, on their clock (see _updateActiveDimUnderline).
+            const lab = info.querySelector(_DIM_ACTIVE_LABEL_SEL) || info.querySelector('.playing-dim.dim-label');
+            const was = _dimUnderlineLast, lr = lab?.getBoundingClientRect();
+            const morph = lr && was ? { info, from: was, to: { x: lr.left, y: lr.bottom, w: lr.width }, ms: D, t0: performance.now(), clock } : null;
+            _dimBarMorph = morph;
+            if (morph) _scheduleActiveDimUnderline(info, D + 120);
             const done = () => {
                 pieces.forEach(el => el.remove());
                 info.classList.remove('dimbar-morphing');
+                if (_dimBarMorph === morph) { _dimBarMorph = null; _scheduleActiveDimUnderline(info, 60); }
             };
             if (clock) clock.onfinish = clock.oncancel = done;
             else done();
@@ -49311,7 +49357,7 @@
             if (typeof document.body.animate !== 'function' || !(immersiveTl?.progress() > 0.0001)) return;
             const shown = el => el?.getClientRects().length && +getComputedStyle(el).opacity > 0.5;
             const info = document.getElementById('info');
-            const bar = shown(info) ? _dimBarCopy(info) : null;
+            const bar = shown(info) ? _dimBarCopy(info, false) : null;
             if (bar) {
                 const a = bar.animate([{ opacity: 1 }, { opacity: 0 }], { duration: _ORTHO_GLIDE_MS * 0.5, easing: 'ease-out', fill: 'forwards' });
                 a.onfinish = a.oncancel = () => bar.remove();
