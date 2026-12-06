@@ -16,6 +16,7 @@ _VALID_ENV_KEYS = {"default", "terminal", "vscode", "jupyter", "ssh", "julia"}
 _VALID_THEMES = {"dark", "light"}
 _VALID_ORTHO_LAYOUTS = {"horizontal", "big-left"}
 _VALID_DIMBAR_MODES = {"compact", "extended"}
+_VALID_DIM_MARKERS = {"underline", "slash"}
 _VALID_TURN_ANIMATIONS = {"rotate", "fade"}
 _VALID_QMRI_STARTS = {"picker", "straight"}
 _VALID_ROI_SHAPES = {"circle", "rect", "freehand", "floodfill"}
@@ -51,6 +52,7 @@ BUILTIN_PREFERENCES = {
         "remember_view": False,
         "ortho_layout": None,
         "dimbar_mode": "compact",
+        "dim_marker": "underline",
         "turn_animation": "rotate",
         "qmri_start": "picker",
         "roi_shape": "circle",
@@ -67,6 +69,7 @@ PREFERENCE_SCHEMA = {
         "colormaps": "non-empty list of names",
         "ortho_layout": sorted(_VALID_ORTHO_LAYOUTS),
         "dimbar_mode": sorted(_VALID_DIMBAR_MODES),
+        "dim_marker": ["underline", "slash"],
         "turn_animation": sorted(_VALID_TURN_ANIMATIONS),
         "qmri_start": sorted(_VALID_QMRI_STARTS),
         "qmri_maps": "non-empty list of names",
@@ -158,6 +161,8 @@ def _validate_preference(section: str, key: str, value):
         return _normalized_string(value, _VALID_ORTHO_LAYOUTS, "viewer.ortho_layout")
     if section == "viewer" and key == "dimbar_mode":
         return _normalized_string(value, _VALID_DIMBAR_MODES, "viewer.dimbar_mode")
+    if section == "viewer" and key == "dim_marker":
+        return _normalized_string(value, _VALID_DIM_MARKERS, "viewer.dim_marker")
     if section == "viewer" and key == "turn_animation":
         return _normalized_string(value, _VALID_TURN_ANIMATIONS, "viewer.turn_animation")
     if section == "viewer" and key == "qmri_start":
@@ -311,6 +316,15 @@ def get_viewer_dimbar_mode() -> str | None:
         return None
     value = viewer_cfg.get("dimbar_mode")
     return value.strip().lower() if isinstance(value, str) and value.strip().lower() in _VALID_DIMBAR_MODES else None
+
+
+def get_viewer_dim_marker() -> str | None:
+    """Return how the extended dimbar marks the slice: underline or filling slash."""
+    viewer_cfg = load_config().get("viewer", {})
+    if not isinstance(viewer_cfg, dict):
+        return None
+    value = viewer_cfg.get("dim_marker")
+    return value.strip().lower() if isinstance(value, str) and value.strip().lower() in _VALID_DIM_MARKERS else None
 
 
 def get_viewer_turn_animation() -> str | None:

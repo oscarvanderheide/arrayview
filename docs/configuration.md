@@ -34,6 +34,7 @@ Stored in `~/.arrayview/config.toml`.
 arrayview config set viewer.rounded_panes false
 arrayview config set viewer.ortho_layout big-left
 arrayview config set viewer.dimbar_mode extended
+arrayview config set viewer.dim_marker slash
 arrayview config set viewer.turn_animation fade
 arrayview config set viewer.qmri_start straight
 arrayview config set viewer.qmri_maps t1,t2,pd,t1w
@@ -43,6 +44,9 @@ arrayview config set viewer.roi_shape freehand
 Ortho layouts: `horizontal`, `big-left`.
 
 Dimbar modes: `compact`, `extended`.
+
+Slice marker in extended dimbar mode: `underline` (default) fills a line under
+the dimension, as in compact mode; `slash` fills the `/` between slice and size.
 
 ROI shapes (what `i` starts drawing with): `circle` (default), `rect`, `freehand`, `floodfill`.
 

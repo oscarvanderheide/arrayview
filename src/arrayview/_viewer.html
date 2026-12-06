@@ -969,6 +969,16 @@
         #dim-drag-rail.out .dim-drag-knob { opacity: 1; transition-delay: 0.1s; }
         #info.dim-drag-tipped .active-dim.dim-label .dim-slash { opacity: 0; transition: none; }
         #info.dim-drag-snap .active-dim.dim-label .dim-slash { transition: none; }
+        /* viewer.dim_marker = underline: the extended bar marks the slice with
+           the underline (as the compact bar does); the slash is a plain glyph. */
+        #info.dimbar-expanded:not(.dim-marker-slash) .dim-label[data-dim] .dim-slash {
+            font-weight: normal;
+            background: none !important;
+            color: var(--muted) !important;
+            -webkit-text-fill-color: var(--muted) !important;
+        }
+        /* Dragging a dim label: no cursor over the bar or the image. */
+        body.dim-dragging, body.dim-dragging * { cursor: none !important; }
         @media (prefers-reduced-motion: reduce) {
             #dim-drag-rail { transition: transform 60ms ease-out; }
         }
@@ -5194,6 +5204,12 @@
             -webkit-text-stroke: 0;
             filter: drop-shadow(0 0 0.75px #000);
         }
+        /* Underline marker: the slash is plain text again, so it takes the usual stroke. */
+        body.fullscreen-mode #info.dimbar-expanded:not(.dim-marker-slash) .dim-label[data-dim] .dim-slash[style*="background"] {
+            -webkit-text-stroke: var(--on-image-stroke);
+            paint-order: stroke fill;
+            filter: none;
+        }
         body.fullscreen-mode #info::before { filter: drop-shadow(0 0 1px #000); }
         body.fullscreen-mode #dim-active-underline { box-shadow: 0 0 0 1px #000; }
         /* Important: the bars' own placement code sets z-index inline. */
@@ -6417,6 +6433,7 @@
         const DEFAULT_ORTHO_LAYOUT = __DEFAULT_ORTHO_LAYOUT__;
         const DEFAULT_DIMBAR_MODE = __DEFAULT_DIMBAR_MODE__;
         const DEFAULT_TURN_ANIMATION = __DEFAULT_TURN_ANIMATION__;
+        const DEFAULT_DIM_MARKER = __DEFAULT_DIM_MARKER__;
         const DEFAULT_QMRI_START = __DEFAULT_QMRI_START__;
         const DEFAULT_ROI_SHAPE = __DEFAULT_ROI_SHAPE__;
         let _roiDefaultShape = ['circle', 'rect', 'freehand', 'floodfill'].includes(DEFAULT_ROI_SHAPE) ? DEFAULT_ROI_SHAPE : 'circle';
@@ -24873,7 +24890,7 @@
             const settling = !!_dimUnderlineTimer;
             const infoVisible = _dimUnderlineInfoVisible(info);
             _dimUnderlineShown = { rel, w: toRect.w, f: fraction };
-            const hidden = _crossfading || settling || !_dimUnderlineStartupReady || document.body.classList.contains('av-loading') || info.classList.contains('dimbar-expanded');
+            const hidden = _crossfading || settling || !_dimUnderlineStartupReady || document.body.classList.contains('av-loading') || (info.classList.contains('dimbar-expanded') && _dimMarkerSlash);
             // While the bar fades (immersive), the underline is part of it: same opacity, same frame.
             const following = !hidden && !infoVisible;
             const wasFollowing = _dimUnderlineFollowing;
@@ -25220,6 +25237,9 @@
         }
 
         let _dimbarExtentPinned = DEFAULT_DIMBAR_MODE === 'extended';
+        // viewer.dim_marker: 'slash' keeps the extended bar's filling slash
+        // (and its tip-over drag rail); otherwise the underline marks the slice.
+        let _dimMarkerSlash = DEFAULT_DIM_MARKER === 'slash';
         let _dimUnderlineTimer = 0;
         let _dimbarDblClickWired = false;
         let _dimbarLastToggleAt = 0;
@@ -25293,6 +25313,7 @@
             _wireDimbarDblClick(el);
             const wasExpanded = el.classList.contains('dimbar-expanded');
             el.classList.toggle('dimbar-expanded', _dimbarExtentPinned);
+            el.classList.toggle('dim-marker-slash', _dimMarkerSlash);
             const nowExpanded = el.classList.contains('dimbar-expanded');
 
             if (wasExpanded !== nowExpanded) {
@@ -28030,6 +28051,7 @@
             'viewer.ortho_layout': ['Ortho-view layout', 'Ortho view (v) shows three planes of a volume at once. This sets how they are arranged when it opens. Responsive picks what fits your window best.'],
             'viewer.turn_animation': ['Turn animation', 'How the image moves when you press r (rotate), t (transpose) or o (next view). Rotate shows the image turning. Fade blends from the old view to the new one.'],
             'viewer.dimbar_mode': ['Dimbar mode', 'The row above the image lists the dimensions and the current slice. Extended also shows the size of each dimension, such as 11/20 instead of 11. Press Shift+D to switch while you work.'],
+            'viewer.dim_marker': ['Slice marker', 'How extended dimbar mode shows where you are in each dimension. Underline: a line under the dimension fills up, as in compact mode. Filling slash: the / between slice and size fills up instead.'],
             'viewer.qmri_start': ['q opens qMRI', 'Picker: q first shows which maps and contrasts to open, with your qMRI maps ticked; q or Enter opens them. Straight: q opens your qMRI maps at once. In qMRI, hold q to change them either way.'],
             'viewer.qmri_maps': ['qMRI maps', 'What qMRI opens with. Type names separated by commas: t1, t2, pd, b1, db0, phase for maps; t1w, t2w, pdw, t2flair, stir, psir for synthetic contrasts. Leave empty for t1, t2, pd.'],
             'viewer.roi_shape': ['ROI shape', 'The shape i starts drawing regions with. Change it while you work with the shape button at the bottom right, or hold Alt (Option on Mac).'],
@@ -28056,6 +28078,8 @@
                 'big-left': 'One big, two small',
                 rect: 'Rectangle',
                 floodfill: 'Flood fill',
+                underline: 'Underline',
+                slash: 'Filling slash',
             };
             return labels[value] || String(value).replaceAll('-', ' ').replace(/\b\w/g, ch => ch.toUpperCase());
         }
@@ -28110,6 +28134,10 @@
             } else if (key === 'dimbar_mode') {
                 _dimbarExtentPinned = value === 'extended';
                 _reconcileDimbarExtent();
+            } else if (key === 'dim_marker') {
+                _dimMarkerSlash = value === 'slash';
+                _reconcileDimbarExtent();
+                renderInfo();
             } else if (key === 'turn_animation') {
                 turnAnimationFade = value === 'fade';
             } else if (key === 'qmri_start') {
@@ -47623,7 +47651,7 @@
         const DIM_DRAG_RAIL_MS = 170, DIM_DRAG_RAIL_HOLD_MS = 160;
         function _dimDragRailParts(d) {
             const info = document.getElementById('info');
-            if (!info || !info.classList.contains('dimbar-expanded')) return null;
+            if (!info || !info.classList.contains('dimbar-expanded') || !_dimMarkerSlash) return null;
             if (d === VFIELD_T_DIM || (detachedDimMode && d === detachedDim)) return null;
             const label = info.querySelector(`.active-dim.dim-label[data-dim="${d}"]`);
             const slash = label && label.querySelector('.dim-slash');
@@ -47632,6 +47660,7 @@
         }
         function _reconcileDimDragRail() {
             const st = _dimDragRail;
+            document.body.classList.toggle('dim-dragging', !!(st && st.out && !st.leaving));
             let rail = document.getElementById('dim-drag-rail');
             const info = document.getElementById('info');
             const parts = st && (st.out || st.leaving) ? _dimDragRailParts(st.d) : null;
