@@ -24765,6 +24765,8 @@
         let _dimUnderlineStartupTimer = 0;
         let _dimUnderlineRaf = 0;
         let _dimUnderlineTrackUntil = 0;
+        // Extents toggle: the labels resize, the underline rides along frame by frame.
+        let _dimUnderlineResizeUntil = 0;
         // A view switch (z, v...) that moves the active dim: the underline slides there.
         const DIM_UNDERLINE_SLIDE_MS = 250;
         let _dimUnderlineShown = null;    // last drawn, relative to the bar's centre
@@ -24938,17 +24940,16 @@
                 }
             }
             // Mid-glide the bar is moving: the underline's own ease would trail behind it.
-            // Same while the labels resize on an extents toggle, so it fades in at its final size.
-            const settling = !!_dimUnderlineTimer;
+            const resizing = performance.now() < _dimUnderlineResizeUntil;
             const infoVisible = _dimUnderlineInfoVisible(info);
             _dimUnderlineShown = { rel, w: toRect.w, f: fraction };
             _dimUnderlineLast = { x: toRect.x, y: toRect.y, w: toRect.w, f: fraction };
-            const hidden = _crossfading || settling || !_dimUnderlineStartupReady || document.body.classList.contains('av-loading') || (info.classList.contains('dimbar-expanded') && _dimMarkerSlash);
+            const hidden = _crossfading || !_dimUnderlineStartupReady || document.body.classList.contains('av-loading') || (info.classList.contains('dimbar-expanded') && _dimMarkerSlash);
             // While the bar fades (immersive), the underline is part of it: same opacity, same frame.
             const following = !hidden && !infoVisible;
             const wasFollowing = _dimUnderlineFollowing;
             _dimUnderlineFollowing = following;
-            _placeDimUnderline(marker, toRect, fraction, !_dimUnderlinePlaced || _orthoGlideBusy || performance.now() < _quickZoomGlideUntil || settling || !!_dimUnderlineSlide || !!morph || following || wasFollowing,
+            _placeDimUnderline(marker, toRect, fraction, !_dimUnderlinePlaced || _orthoGlideBusy || performance.now() < _quickZoomGlideUntil || resizing || !!_dimUnderlineSlide || !!morph || following || wasFollowing,
                 hidden ? '0' : following ? getComputedStyle(info).opacity : '');
             if (!infoVisible) _dimUnderlineTrackUntil = Math.max(_dimUnderlineTrackUntil, performance.now() + 180);
             _dimUnderlinePlaced = true;
@@ -25295,7 +25296,6 @@
         let _dimMarkerSlash = DEFAULT_DIM_MARKER === 'slash';
         // viewer.dim_size: how the extended bar writes each dim's size (inline / raised / small).
         let _dimSizeStyle = ['raised', 'small'].includes(DEFAULT_DIM_SIZE) ? DEFAULT_DIM_SIZE : 'inline';
-        let _dimUnderlineTimer = 0;
         let _dimbarDblClickWired = false;
         let _dimbarLastToggleAt = 0;
         let _dimbarClickCandidate = null;
@@ -25374,13 +25374,9 @@
             const nowExpanded = el.classList.contains('dimbar-expanded');
 
             if (wasExpanded !== nowExpanded) {
-                const marker = document.getElementById('dim-active-underline');
-                if (marker) marker.style.opacity = '0';
-                clearTimeout(_dimUnderlineTimer);
-                _dimUnderlineTimer = setTimeout(() => {
-                    _dimUnderlineTimer = 0;
-                    _scheduleActiveDimUnderline(el, 240);
-                }, 200);
+                // The labels' size transitions run ~160ms; follow them live instead of hiding.
+                _dimUnderlineResizeUntil = performance.now() + 260;
+                _scheduleActiveDimUnderline(el, 260);
             } else {
                 _scheduleActiveDimUnderline(el, 240);
             }
