@@ -24761,6 +24761,9 @@
             const r = label.getBoundingClientRect();
             return { x: r.left, y: r.bottom, w: r.width };
         }
+        // Dim-label drag state, shared with the compact bar's underline tick
+        // (see _dimDragRailPress).
+        let _dimDragRail = null; // { d, out, leaving, timer }
         function _activeDimIsViewing() {
             return !multiViewActive && !compareMvActive && !qmriMvActive
                 && (activeDim === dim_x || activeDim === dim_y);
@@ -24817,11 +24820,12 @@
                 marker.style.width = `${w}px`;
                 marker.style.background = `${ticks.join(',')},linear-gradient(${track},${track}) 0 1px/100% 1px no-repeat`;
             } else {
-                // A 2px rail, filled up to the index, with a 2x6px tick there
-                // (same look as the drag rail on the expanded bar). Displayed
-                // axes are not scrolled through: no tick.
+                // A 2px rail, filled up to the index; while the dim is being
+                // dragged, a 2x6px tick there (same look as the expanded bar's
+                // drag rail). Displayed axes are not scrolled through: no tick.
                 const rail = `linear-gradient(to right, ${fill} ${f * 100}%, ${track} ${f * 100}%) 0 2px/100% 2px no-repeat`;
-                const tick = _activeDimIsViewing() ? ''
+                const dragging = _dimDragRail && _dimDragRail.out && !_dimDragRail.leaving && _dimDragRail.d === activeDim;
+                const tick = !dragging || _activeDimIsViewing() ? ''
                     : `linear-gradient(${fill},${fill}) ${Math.round(f * Math.max(0, w - 2))}px 0/2px 6px no-repeat,`;
                 marker.style.transform = `translate3d(${rect.x}px, ${rect.y - 2}px, 0)`;
                 marker.style.height = '6px';
@@ -47617,7 +47621,6 @@
         // click does not flash it. Not for the side-by-side dim (its slash
         // carries one band per pane) or the vector-field time dim.
         const DIM_DRAG_RAIL_MS = 170, DIM_DRAG_RAIL_HOLD_MS = 160;
-        let _dimDragRail = null; // { d, out, leaving, timer }
         function _dimDragRailParts(d) {
             const info = document.getElementById('info');
             if (!info || !info.classList.contains('dimbar-expanded')) return null;
@@ -47642,7 +47645,7 @@
                     info.offsetWidth;
                     info.classList.remove('dim-drag-snap');
                 }
-                if (st && (st.out || st.leaving)) { clearTimeout(st.timer); _dimDragRail = null; }
+                if (st && st.leaving) { clearTimeout(st.timer); _dimDragRail = null; }
                 return;
             }
             const fresh = !rail;
@@ -47676,10 +47679,6 @@
                 fillEl.style.transform = `scaleX(${restFrac})`;
                 rail.offsetWidth;
                 rail.style.transition = '';
-                // Fill eases with the tip-over, then follows the drag at once.
-                rail.classList.add('settling');
-                clearTimeout(st.settleTimer);
-                st.settleTimer = setTimeout(() => { if (!st.leaving) rail.classList.remove('settling'); }, DIM_DRAG_RAIL_MS);
             }
             parts.info.classList.add('dim-drag-tipped');
             const cs = getComputedStyle(document.documentElement);
@@ -47689,12 +47688,14 @@
             fillEl.style.background = fill;
             knob.style.left = `${frac * 100}%`;
             if (st.leaving) {
-                clearTimeout(st.settleTimer);
+                // Fill eases only on the fold back; on the way out and mid-drag
+                // it must sit exactly at the tick.
                 rail.classList.add('settling');
                 rail.classList.remove('out');
                 rest();
                 fillEl.style.transform = `scaleX(${restFrac})`;
             } else {
+                rail.classList.remove('settling');
                 fillEl.style.transform = `scaleX(${frac})`;
                 rail.classList.add('out');
                 rail.style.transform = `translate3d(${l.left}px, ${l.bottom + 2}px, 0) rotate(0deg) scaleX(1)`;
@@ -47702,7 +47703,7 @@
         }
         function _dimDragRailPress(d) {
             if (_dimDragRail) clearTimeout(_dimDragRail.timer);
-            const st = { d, out: false, leaving: false, timer: 0, settleTimer: 0 };
+            const st = { d, out: false, leaving: false, timer: 0 };
             st.timer = setTimeout(() => _dimDragRailShow(st), DIM_DRAG_RAIL_HOLD_MS);
             _dimDragRail = st;
         }
@@ -47711,6 +47712,7 @@
             clearTimeout(st.timer);
             st.out = true;
             _reconcileDimDragRail();
+            _scheduleActiveDimUnderline(document.getElementById('info'));
         }
         function _dimDragRailRelease() {
             const st = _dimDragRail;
@@ -47719,11 +47721,21 @@
             if (!st.out) { _dimDragRail = null; _reconcileDimDragRail(); return; }
             st.leaving = true;
             _reconcileDimDragRail();
-            st.timer = setTimeout(() => {
+            _scheduleActiveDimUnderline(document.getElementById('info'));
+            // Hand back when the fold has really ended, not on a timer: a busy
+            // main thread (image redraw on release) can start it a few frames
+            // late, and a timer then cut it short with a visible snap.
+            const rail = document.getElementById('dim-drag-rail');
+            const done = () => {
                 if (_dimDragRail !== st) return;
+                if (rail) rail.removeEventListener('transitionend', onEnd);
+                clearTimeout(st.timer);
                 _dimDragRail = null;
                 _reconcileDimDragRail();
-            }, DIM_DRAG_RAIL_MS);
+            };
+            const onEnd = (e) => { if (e.target === rail && e.propertyName === 'transform') done(); };
+            if (rail) rail.addEventListener('transitionend', onEnd);
+            st.timer = setTimeout(done, DIM_DRAG_RAIL_MS * 4);
         }
 
         // Drag on a dim label to scrub through that dimension
