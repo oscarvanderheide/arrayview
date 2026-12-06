@@ -17,6 +17,7 @@ _VALID_THEMES = {"dark", "light"}
 _VALID_ORTHO_LAYOUTS = {"horizontal", "big-left"}
 _VALID_DIMBAR_MODES = {"compact", "extended"}
 _VALID_DIM_MARKERS = {"underline", "slash"}
+_VALID_DIM_SIZES = {"inline", "raised", "small"}
 _VALID_TURN_ANIMATIONS = {"rotate", "fade"}
 _VALID_QMRI_STARTS = {"picker", "straight"}
 _VALID_ROI_SHAPES = {"circle", "rect", "freehand", "floodfill"}
@@ -53,6 +54,7 @@ BUILTIN_PREFERENCES = {
         "ortho_layout": None,
         "dimbar_mode": "compact",
         "dim_marker": "underline",
+        "dim_size": "inline",
         "turn_animation": "rotate",
         "qmri_start": "picker",
         "roi_shape": "circle",
@@ -70,6 +72,7 @@ PREFERENCE_SCHEMA = {
         "ortho_layout": sorted(_VALID_ORTHO_LAYOUTS),
         "dimbar_mode": sorted(_VALID_DIMBAR_MODES),
         "dim_marker": ["underline", "slash"],
+        "dim_size": ["inline", "raised", "small"],
         "turn_animation": sorted(_VALID_TURN_ANIMATIONS),
         "qmri_start": sorted(_VALID_QMRI_STARTS),
         "qmri_maps": "non-empty list of names",
@@ -163,6 +166,8 @@ def _validate_preference(section: str, key: str, value):
         return _normalized_string(value, _VALID_DIMBAR_MODES, "viewer.dimbar_mode")
     if section == "viewer" and key == "dim_marker":
         return _normalized_string(value, _VALID_DIM_MARKERS, "viewer.dim_marker")
+    if section == "viewer" and key == "dim_size":
+        return _normalized_string(value, _VALID_DIM_SIZES, "viewer.dim_size")
     if section == "viewer" and key == "turn_animation":
         return _normalized_string(value, _VALID_TURN_ANIMATIONS, "viewer.turn_animation")
     if section == "viewer" and key == "qmri_start":
@@ -325,6 +330,15 @@ def get_viewer_dim_marker() -> str | None:
         return None
     value = viewer_cfg.get("dim_marker")
     return value.strip().lower() if isinstance(value, str) and value.strip().lower() in _VALID_DIM_MARKERS else None
+
+
+def get_viewer_dim_size() -> str | None:
+    """Return how the extended dimbar writes each dim's size: inline, raised or small."""
+    viewer_cfg = load_config().get("viewer", {})
+    if not isinstance(viewer_cfg, dict):
+        return None
+    value = viewer_cfg.get("dim_size")
+    return value.strip().lower() if isinstance(value, str) and value.strip().lower() in _VALID_DIM_SIZES else None
 
 
 def get_viewer_turn_animation() -> str | None:

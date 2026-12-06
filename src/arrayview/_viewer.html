@@ -977,6 +977,18 @@
             color: var(--muted) !important;
             -webkit-text-fill-color: var(--muted) !important;
         }
+        /* viewer.dim_size (underline marker only): raised = no slash, the size
+           small and high after the number; small = slash and size at caption size. */
+        #info.dimbar-expanded.dim-size-raised:not(.dim-marker-slash) .dim-label .dim-slash,
+        #info.dimbar-expanded.dim-size-raised:not(.dim-marker-slash) .dim-label .dim-size:not(:last-child) {
+            width: 0; max-width: 0; opacity: 0;
+        }
+        #info.dimbar-expanded.dim-size-raised:not(.dim-marker-slash) .dim-label .dim-size:last-child {
+            font-size: 0.48em; line-height: 1; align-self: flex-start;
+            margin: 0.2em 0 0 0.12em; transform: none;
+        }
+        #info.dimbar-expanded.dim-size-small:not(.dim-marker-slash) .dim-label .dim-slash { font-size: 0.62em; }
+        #info.dimbar-expanded.dim-size-small:not(.dim-marker-slash) .dim-label .dim-size { font-size: 0.5em; }
         /* Dragging a dim label: no cursor over the bar or the image. */
         body.dim-dragging, body.dim-dragging * { cursor: none !important; }
         @media (prefers-reduced-motion: reduce) {
@@ -6434,6 +6446,7 @@
         const DEFAULT_DIMBAR_MODE = __DEFAULT_DIMBAR_MODE__;
         const DEFAULT_TURN_ANIMATION = __DEFAULT_TURN_ANIMATION__;
         const DEFAULT_DIM_MARKER = __DEFAULT_DIM_MARKER__;
+        const DEFAULT_DIM_SIZE = __DEFAULT_DIM_SIZE__;
         const DEFAULT_QMRI_START = __DEFAULT_QMRI_START__;
         const DEFAULT_ROI_SHAPE = __DEFAULT_ROI_SHAPE__;
         let _roiDefaultShape = ['circle', 'rect', 'freehand', 'floodfill'].includes(DEFAULT_ROI_SHAPE) ? DEFAULT_ROI_SHAPE : 'circle';
@@ -24798,7 +24811,11 @@
                 || info?.querySelector('.playing-dim.dim-label');
             if (!label) return null;
             const r = label.getBoundingClientRect();
-            return { x: r.left, y: r.bottom, w: r.width };
+            // A raised size reads as a footnote to the number: the line ends at the number.
+            const sz = _dimSizeStyle === 'raised' && !_dimMarkerSlash && info.classList.contains('dimbar-expanded')
+                ? label.querySelector(':scope > .dim-size:last-child') : null;
+            const w = sz ? Math.max(0, sz.getBoundingClientRect().left - r.left - 1) : r.width;
+            return { x: r.left, y: r.bottom, w: w || r.width };
         }
         // Dim-label drag state, shared with the compact bar's underline tick
         // (see _dimDragRailPress).
@@ -25276,6 +25293,8 @@
         // viewer.dim_marker: 'slash' keeps the extended bar's filling slash
         // (and its tip-over drag rail); otherwise the underline marks the slice.
         let _dimMarkerSlash = DEFAULT_DIM_MARKER === 'slash';
+        // viewer.dim_size: how the extended bar writes each dim's size (inline / raised / small).
+        let _dimSizeStyle = ['raised', 'small'].includes(DEFAULT_DIM_SIZE) ? DEFAULT_DIM_SIZE : 'inline';
         let _dimUnderlineTimer = 0;
         let _dimbarDblClickWired = false;
         let _dimbarLastToggleAt = 0;
@@ -25350,6 +25369,8 @@
             const wasExpanded = el.classList.contains('dimbar-expanded');
             el.classList.toggle('dimbar-expanded', _dimbarExtentPinned);
             el.classList.toggle('dim-marker-slash', _dimMarkerSlash);
+            el.classList.toggle('dim-size-raised', _dimSizeStyle === 'raised');
+            el.classList.toggle('dim-size-small', _dimSizeStyle === 'small');
             const nowExpanded = el.classList.contains('dimbar-expanded');
 
             if (wasExpanded !== nowExpanded) {
@@ -28088,6 +28109,7 @@
             'viewer.turn_animation': ['Turn animation', 'How the image moves when you press r (rotate), t (transpose) or o (next view). Rotate shows the image turning. Fade blends from the old view to the new one.'],
             'viewer.dimbar_mode': ['Dimbar mode', 'The row above the image lists the dimensions and the current slice. Extended also shows the size of each dimension, such as 11/20 instead of 11. Press Shift+D to switch while you work.'],
             'viewer.dim_marker': ['Slice marker', 'How extended dimbar mode shows where you are in each dimension. Underline: a line under the dimension fills up, as in compact mode. Filling slash: the / between slice and size fills up instead.'],
+            'viewer.dim_size': ['Size style', 'How extended dimbar mode writes the size of each dimension (with the underline marker). Inline: 129/240. Raised: the size small and high after the number, no slash. Small: slash and size in small print.'],
             'viewer.qmri_start': ['q opens qMRI', 'Picker: q first shows which maps and contrasts to open, with your qMRI maps ticked; q or Enter opens them. Straight: q opens your qMRI maps at once. In qMRI, hold q to change them either way.'],
             'viewer.qmri_maps': ['qMRI maps', 'What qMRI opens with. Type names separated by commas: t1, t2, pd, b1, db0, phase for maps; t1w, t2w, pdw, t2flair, stir, psir for synthetic contrasts. Leave empty for t1, t2, pd.'],
             'viewer.roi_shape': ['ROI shape', 'The shape i starts drawing regions with. Change it while you work with the shape button at the bottom right, or hold Alt (Option on Mac).'],
@@ -28116,6 +28138,9 @@
                 floodfill: 'Flood fill',
                 underline: 'Underline',
                 slash: 'Filling slash',
+                inline: 'Inline',
+                raised: 'Raised',
+                small: 'Small',
             };
             return labels[value] || String(value).replaceAll('-', ' ').replace(/\b\w/g, ch => ch.toUpperCase());
         }
@@ -28172,6 +28197,10 @@
                 _reconcileDimbarExtent();
             } else if (key === 'dim_marker') {
                 _dimMarkerSlash = value === 'slash';
+                _reconcileDimbarExtent();
+                renderInfo();
+            } else if (key === 'dim_size') {
+                _dimSizeStyle = ['raised', 'small'].includes(value) ? value : 'inline';
                 _reconcileDimbarExtent();
                 renderInfo();
             } else if (key === 'turn_animation') {

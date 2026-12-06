@@ -35,6 +35,7 @@ arrayview config set viewer.rounded_panes false
 arrayview config set viewer.ortho_layout big-left
 arrayview config set viewer.dimbar_mode extended
 arrayview config set viewer.dim_marker slash
+arrayview config set viewer.dim_size raised
 arrayview config set viewer.turn_animation fade
 arrayview config set viewer.qmri_start straight
 arrayview config set viewer.qmri_maps t1,t2,pd,t1w

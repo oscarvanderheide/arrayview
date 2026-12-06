@@ -54,6 +54,7 @@ from arrayview._config import (
     get_viewer_dimbar_mode,
     get_viewer_turn_animation,
     get_viewer_dim_marker,
+    get_viewer_dim_size,
     get_viewer_qmri_start,
     get_viewer_roi_shape,
     get_viewer_qmri_maps,
@@ -503,6 +504,7 @@ def _viewer_ui_response(
         .replace("__DEFAULT_DIMBAR_MODE__", _default_dimbar_mode)
         .replace("__DEFAULT_TURN_ANIMATION__", _default_turn_animation)
         .replace("__DEFAULT_DIM_MARKER__", json.dumps(get_viewer_dim_marker()))
+        .replace("__DEFAULT_DIM_SIZE__", json.dumps(get_viewer_dim_size()))
         .replace("__DEFAULT_QMRI_START__", json.dumps(get_viewer_qmri_start()))
         .replace("__DEFAULT_QMRI_MAPS__", json.dumps(get_viewer_qmri_maps()))
         .replace("__DEFAULT_ROI_SHAPE__", json.dumps(get_viewer_roi_shape()))
