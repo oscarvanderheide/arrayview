@@ -960,6 +960,7 @@
         }
         #dim-drag-rail.out .dim-drag-knob { opacity: 1; transition-delay: 0.1s; }
         #info.dim-drag-tipped .active-dim.dim-label .dim-slash { opacity: 0; transition: none; }
+        #info.dim-drag-snap .active-dim.dim-label .dim-slash { transition: none; }
         @media (prefers-reduced-motion: reduce) {
             #dim-drag-rail { transition: transform 60ms ease-out; }
         }
@@ -47618,7 +47619,14 @@
             const parts = st && (st.out || st.leaving) ? _dimDragRailParts(st.d) : null;
             if (!parts) {
                 if (rail) rail.remove();
-                if (info) info.classList.remove('dim-drag-tipped');
+                if (info && info.classList.contains('dim-drag-tipped')) {
+                    // Hand back to the slash in the same frame the rail goes:
+                    // its usual opacity fade would leave a blank blink.
+                    info.classList.add('dim-drag-snap');
+                    info.classList.remove('dim-drag-tipped');
+                    info.offsetWidth;
+                    info.classList.remove('dim-drag-snap');
+                }
                 if (st && (st.out || st.leaving)) { clearTimeout(st.timer); _dimDragRail = null; }
                 return;
             }
