@@ -944,7 +944,8 @@
             pointer-events: none;
             z-index: 41;
             transform-origin: 0 50%;
-            transition: transform 170ms ease, width 170ms ease;
+            transition: transform 170ms ease;
+            will-change: transform;
         }
         #dim-drag-rail .dim-drag-knob {
             position: absolute;
@@ -960,7 +961,7 @@
         #dim-drag-rail.out .dim-drag-knob { opacity: 1; transition-delay: 0.1s; }
         #info.dim-drag-tipped .active-dim.dim-label .dim-slash { opacity: 0; transition: none; }
         @media (prefers-reduced-motion: reduce) {
-            #dim-drag-rail { transition: transform 60ms ease-out, width 60ms ease-out; }
+            #dim-drag-rail { transition: transform 60ms ease-out; }
         }
         #info .dim-label .dim-size {
             display: inline-block;
@@ -47621,18 +47622,26 @@
                 if (st && (st.out || st.leaving)) { clearTimeout(st.timer); _dimDragRail = null; }
                 return;
             }
-            // The slash glyph's pose: from its lower-left end, along its stroke.
-            const s = parts.slash.getBoundingClientRect();
-            const rest = () => {
-                rail.style.width = `${s.height * 0.6}px`;
-                rail.style.transform = `translate3d(${s.left + s.width * 0.3}px, ${s.bottom - s.height * 0.27}px, 0) rotate(-66deg)`;
-            };
-            if (!rail) {
+            const fresh = !rail;
+            if (fresh) {
                 rail = document.createElement('span');
                 rail.id = 'dim-drag-rail';
                 rail.setAttribute('aria-hidden', 'true');
                 rail.innerHTML = '<span class="dim-drag-knob"></span>';
                 document.body.appendChild(rail);
+            }
+            // The rail is always the label's width and is shrunk with scaleX,
+            // never by animating width: width runs on the main thread, which is
+            // busy redrawing the image mid-drag, so the tip-over stuttered.
+            // Rest pose = the slash glyph: from its lower-left end, along its stroke.
+            const s = parts.slash.getBoundingClientRect();
+            const l = parts.label.getBoundingClientRect();
+            rail.style.width = `${l.width}px`;
+            const rest = () => {
+                const k = (s.height * 0.6) / Math.max(1, l.width);
+                rail.style.transform = `translate3d(${s.left + s.width * 0.3}px, ${s.bottom - s.height * 0.27}px, 0) rotate(-66deg) scaleX(${k})`;
+            };
+            if (fresh) {
                 rail.style.transition = 'none';
                 rest();
                 rail.offsetWidth;
@@ -47649,10 +47658,8 @@
                 rail.classList.remove('out');
                 rest();
             } else {
-                const l = parts.label.getBoundingClientRect();
                 rail.classList.add('out');
-                rail.style.width = `${l.width}px`;
-                rail.style.transform = `translate3d(${l.left}px, ${l.bottom + 2}px, 0) rotate(0deg)`;
+                rail.style.transform = `translate3d(${l.left}px, ${l.bottom + 2}px, 0) rotate(0deg) scaleX(1)`;
             }
         }
         function _dimDragRailPress(d) {
