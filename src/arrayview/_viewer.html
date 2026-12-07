@@ -1652,17 +1652,20 @@
         }
         #overlay-palette:hover { opacity: 1; }
         #overlay-palette.visible { display: flex; flex-direction: column; }
-        /* One pill everywhere: beside the image (docked, top edge level with the
-           image's), in a pane's corner, or peeking out of the slim strip. */
+        /* Docked beside the view it reads as the image's legend: no card, rows
+           straight on the page, the first one level with the image's top edge. */
         #overlay-palette.docked { opacity: 1; }
-        #overlay-palette .overlay-palette-body { display: flex; flex-direction: column; min-height: 0; }
+        #overlay-palette.docked:not(.collapsed) {
+            background: transparent; border-color: transparent;
+            backdrop-filter: none; -webkit-backdrop-filter: none;
+            padding: 0;
+        }
+        #overlay-palette.docked:not(.collapsed) .overlay-palette-foot { justify-content: flex-start; padding: 0 0 0 1px; }
+        #overlay-palette.docked:not(.collapsed) .overlay-palette-more { opacity: 0.45; transition: opacity 120ms ease; }
+        #overlay-palette.docked:not(.collapsed):hover .overlay-palette-more,
+        #overlay-palette.docked:not(.collapsed) .overlay-palette-more:focus-visible,
+        #overlay-palette.docked:not(.collapsed) .overlay-palette-more.open { opacity: 1; }
         #overlay-palette .overlay-palette-rows { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-        #overlay-palette .overlay-palette-more { opacity: 0.5; transition: opacity 120ms ease, color 120ms ease, background 120ms ease; }
-        #overlay-palette:hover .overlay-palette-more,
-        #overlay-palette .overlay-palette-more:focus-visible,
-        #overlay-palette.menu-open .overlay-palette-more { opacity: 1; }
-        #overlay-palette.collapsed .overlay-palette-foot,
-        #overlay-palette.collapsed #overlay-palette-menu { display: none; }
         #overlay-palette button {
             display: inline-grid;
             place-items: center;
@@ -1706,84 +1709,50 @@
             user-select: none;
         }
         #overlay-palette .overlay-palette-more.open { color: var(--text); background: var(--surface-2); }
-        /* Options drawer: opens inside the pill, above the footer. Its rows use the
-           list's grid, so labels line up with the names and controls with the strips. */
         #overlay-palette-menu {
+            position: fixed; z-index: 60;
             display: none;
-            flex: none;
-            margin: 3px 0 0;
-            padding: 4px 0 0;
-            border-top: 1px solid var(--border-subtle);
+            box-sizing: border-box;
+            width: 216px;
+            padding: 5px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--surface-shadow-strong);
+            color: var(--text);
+            font-family: 'SF Mono', ui-monospace, 'Cascadia Code', 'JetBrains Mono', monospace;
+            font-size: 11px;
         }
-        #overlay-palette-menu.visible { display: block; animation: ovm-open 170ms cubic-bezier(.2, .8, .2, 1); }
-        @keyframes ovm-open { from { opacity: 0; transform: translateY(-4px); } }
-        @media (prefers-reduced-motion: reduce) { #overlay-palette-menu.visible { animation: none; } }
-        #overlay-palette-menu .ovm-row {
-            display: grid;
-            grid-template-columns: 8px minmax(0, 1fr) 56px;
-            align-items: center;
-            gap: 8px;
-            height: 22px;
-            padding: 0 6px;
+        #overlay-palette-menu.visible { display: block; }
+        #overlay-palette-menu .ovm-alpha {
+            display: grid; grid-template-columns: auto minmax(0, 1fr) 4ch; align-items: center; gap: 10px;
+            height: 28px; padding: 0 8px;
             color: var(--muted);
-            transition: color 120ms ease;
         }
-        #overlay-palette-menu .ovm-row:hover { color: var(--text); }
-        #overlay-palette-menu .ovm-label { grid-column: 2; display: flex; justify-content: space-between; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
-        #overlay-palette-menu .ovm-value { color: var(--text); font-variant-numeric: tabular-nums; }
-        /* Opacity: a ramp the width of a strip, with the strips' tick at the value. */
-        #overlay-palette-menu .ovm-bar {
-            grid-column: 3;
-            position: relative;
-            height: 10px;
-            cursor: ew-resize;
-            touch-action: none;
-            background: linear-gradient(var(--border), var(--border)) bottom / 100% 1px no-repeat;
+        #overlay-palette-menu .ovm-alpha input {
+            -webkit-appearance: none; appearance: none;
+            width: 100%; height: 16px; margin: 0; background: transparent; cursor: pointer;
         }
-        #overlay-palette-menu .ovm-bar-fill {
-            position: absolute; left: 0; bottom: 0; top: 0;
-            width: var(--v);
-            background: linear-gradient(90deg, color-mix(in srgb, var(--text) 6%, transparent), color-mix(in srgb, var(--text) 42%, transparent));
+        #overlay-palette-menu .ovm-alpha input::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: var(--border); }
+        #overlay-palette-menu .ovm-alpha input::-moz-range-track { height: 2px; border-radius: 1px; background: var(--border); }
+        #overlay-palette-menu .ovm-alpha input::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 10px; height: 10px; margin-top: -4px; border: 0; border-radius: 50%; background: var(--text);
         }
-        #overlay-palette-menu .ovm-bar-fill::after {
-            content: ''; position: absolute; right: -0.6px; top: 0; bottom: 0; width: 1.25px; background: var(--text);
+        #overlay-palette-menu .ovm-alpha input::-moz-range-thumb { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--text); }
+        #overlay-palette-menu .ovm-alpha input:focus-visible { outline: 1px solid var(--text); outline-offset: 2px; }
+        #overlay-palette-menu .ovm-value { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+        #overlay-palette-menu .ovm-item {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            width: 100%; height: 26px; padding: 0 8px;
+            border: 0; border-radius: 6px; background: transparent;
+            color: var(--text); font: inherit; text-align: left; cursor: pointer;
         }
-        #overlay-palette-menu .ovm-bar:focus-visible { outline: 1px solid var(--text); outline-offset: 2px; }
-        /* Fill / outline: two glyphs of the swatch itself. */
-        #overlay-palette-menu .ovm-seg {
-            grid-column: 3;
-            display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
-            height: 18px; padding: 1px;
-            border-radius: 6px;
-            box-shadow: inset 0 0 0 1px var(--border-subtle);
-        }
-        #overlay-palette-menu .ovm-seg button { height: 16px; min-width: 0; padding: 0; border-radius: 5px; }
-        #overlay-palette-menu .ovm-seg button svg { width: 9px; height: 9px; }
-        #overlay-palette-menu .ovm-seg button[aria-checked="true"] { color: var(--text); background: var(--surface-2); }
-        /* On / off. */
-        #overlay-palette-menu button.ovm-switch {
-            grid-column: 3; justify-self: end;
-            position: relative;
-            width: 24px; min-width: 0; height: 13px; padding: 0;
-            border-radius: 999px;
-            background: var(--border);
-            transition: background 140ms ease;
-        }
-        #overlay-palette-menu .ovm-switch::after {
-            content: ''; position: absolute; top: 2.5px; left: 2.5px;
-            width: 8px; height: 8px; border-radius: 50%;
-            background: var(--muted);
-            transition: transform 160ms cubic-bezier(.2, .8, .2, 1), background 140ms ease;
-        }
-        #overlay-palette-menu button.ovm-switch:hover { background: color-mix(in srgb, var(--border) 60%, var(--muted)); }
-        #overlay-palette-menu .ovm-switch[aria-checked="true"],
-        #overlay-palette-menu button.ovm-switch[aria-checked="true"]:hover { background: color-mix(in srgb, var(--active-dim) 30%, transparent); }
-        #overlay-palette-menu .ovm-switch[aria-checked="true"]::after { transform: translateX(11px); background: var(--active-dim); }
-        @media (prefers-reduced-motion: reduce) { #overlay-palette-menu .ovm-switch::after { transition: none; } }
-        /* The footer's word buttons, shown while the drawer is open. */
-        #overlay-palette .ovm-actions { display: none; align-items: center; gap: 2px; margin-right: auto; padding-left: 16px; }
-        #overlay-palette.menu-open .ovm-actions { display: flex; }
-        #overlay-palette .ovm-actions button { padding: 0 6px; }
+        #overlay-palette-menu .ovm-item:hover { background: var(--surface-2); }
+        #overlay-palette-menu .ovm-item:focus-visible { outline: 1px solid var(--text); outline-offset: -1px; }
+        #overlay-palette-menu .ovm-check { display: grid; place-items: center; width: 12px; height: 12px; color: var(--active-dim); visibility: hidden; }
+        #overlay-palette-menu .ovm-check svg { width: 12px; height: 12px; }
+        #overlay-palette-menu .ovm-item[aria-checked="true"] .ovm-check { visibility: visible; }
+        #overlay-palette-menu .ovm-sep { height: 1px; margin: 4px 6px; background: var(--border-subtle); }
         .overlay-palette-row {
             display: grid;
             grid-template-columns: 8px minmax(0, 1fr) 56px;
@@ -6612,7 +6581,6 @@
         let _overlayPaletteRows = [];
         const _OVP_STRIP_W = 56, _OVP_STRIP_H = 10;
         const _OVP_DOCK_W = 240, _OVP_DOCK_MIN_W = 120;  // #overlay-palette max / min width
-        const _OVP_STRIP_COL_W = 24;  // the collapsed colour strip, border included
         const _overlayNamesParam = urlParams.get('overlay_names') || '';
         const _overlayNamesArr = _overlayNamesParam ? _overlayNamesParam.split(',').map(s => s.trim()).filter(Boolean) : [];
         let _overlayLabels = _overlaySids.map((_, i) => _overlayNamesArr[i] || `overlay ${i + 1}`);
@@ -23720,21 +23688,6 @@
 
         let _overlayPaletteHidden = false;
         let _overlayPaletteCollapsed = false;
-        // No room beside the image for the list: it shrinks to the colour strip,
-        // and the list peeks out of the strip while the mouse is on it.
-        let _overlayPaletteAutoStrip = false;
-        let _overlayPalettePeek = false;
-
-        function _overlayPaletteSetPeek(on) {
-            on = !!on && _overlayPaletteAutoStrip && !_overlayPaletteCollapsed;
-            if (on === _overlayPalettePeek) return;
-            _overlayPalettePeek = on;
-            if (!on) _overlayMenuOpen = false;
-            _renderOverlayPalette();
-            _reconcileOverlayPaletteAnchor();
-            _reconcileOverlayMenu();
-        }
-        window._overlayPaletteSetPeek = _overlayPaletteSetPeek;
 
         function _overlayPaletteSetCollapsed(collapsed, e) {
             if (e) { e.preventDefault(); e.stopPropagation(); }
@@ -23746,125 +23699,83 @@
         }
         window._overlayPaletteSetCollapsed = _overlayPaletteSetCollapsed;
 
-        // ── Overlay options (the list's "⋯" button) ──
-        // A drawer inside the pill, between the rows and the footer. It is not part
-        // of the rows' redraw, so hover and slice-count redraws never rebuild it mid-drag.
+        // ── Overlay options menu (the list's "⋯" button) ──
+        // Lives outside #overlay-palette so list redraws (hover, slice counts)
+        // never rebuild it mid-drag.
         let _overlayMenuOpen = false;
         const _OVERLAY_MORE_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="2.2" cy="6" r="1.1" fill="currentColor"/><circle cx="6" cy="6" r="1.1" fill="currentColor"/><circle cx="9.8" cy="6" r="1.1" fill="currentColor"/></svg>';
-        const _OVM_FILL_ICON = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="currentColor"/></svg>';
-        const _OVM_OUTLINE_ICON = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
-
-        // The pill's three parts, in order: rows (redrawn), options drawer, footer.
-        function _overlayPaletteParts(el = document.getElementById('overlay-palette')) {
-            if (!el) return {};
-            let body = el.querySelector(':scope > .overlay-palette-body');
-            if (!body) {
-                el.innerHTML = `<div class="overlay-palette-body"></div><div id="overlay-palette-menu" role="group" aria-label="Overlay options"></div>`
-                    + `<div class="overlay-palette-foot"><span class="ovm-actions"><button type="button" data-act="all"></button><button type="button" data-act="collapse" title="Shrink the list to a strip of colours">collapse</button></span>`
-                    + `<button class="overlay-palette-more" type="button" onclick="_toggleOverlayMenu(event)" aria-label="Overlay options" aria-expanded="false" title="Overlay options">${_OVERLAY_MORE_ICON}</button></div>`;
-                body = el.querySelector('.overlay-palette-body');
-                el.querySelectorAll('.ovm-actions button').forEach(btn => btn.addEventListener('click', e => {
-                    if (btn.dataset.act === 'all') { _overlayPaletteToggleAll(e); _syncOverlayMenu(); }
-                    else { _closeOverlayMenu(); _overlayPaletteSetCollapsed(true, e); }
-                }));
-            }
-            return { body, menu: el.querySelector('#overlay-palette-menu'), foot: el.querySelector('.overlay-palette-foot') };
-        }
+        const _OVERLAY_CHECK_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2 5 8.6 9.6 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
         function _overlayMenuEl() {
-            return _overlayPaletteParts().menu;
+            let menu = document.getElementById('overlay-palette-menu');
+            if (menu) return menu;
+            menu = document.createElement('div');
+            menu.id = 'overlay-palette-menu';
+            menu.setAttribute('role', 'menu');
+            menu.setAttribute('aria-label', 'Overlay options');
+            document.body.appendChild(menu);
+            return menu;
         }
 
         function _buildOverlayMenu() {
             const menu = _overlayMenuEl();
-            if (!menu) return;
             const pct = Math.round(overlayAlpha * 100);
-            let html = `<div class="ovm-row" title="Drag, scroll or use the arrow keys">`
-                + `<span class="ovm-label"><span>opacity</span><span class="ovm-value">${pct}%</span></span>`
-                + `<span class="ovm-bar" role="slider" tabindex="0" aria-label="Overlay opacity" aria-valuemin="5" aria-valuemax="95" aria-valuenow="${pct}" style="--v:${pct}%"><span class="ovm-bar-fill"></span></span></div>`;
-            html += `<div class="ovm-row"><span class="ovm-label">draw</span><span class="ovm-seg" role="radiogroup" aria-label="Draw overlays as">`
-                + `<button type="button" role="radio" data-act="fill" title="Filled" aria-label="Filled">${_OVM_FILL_ICON}</button>`
-                + `<button type="button" role="radio" data-act="outline" title="Outlines only" aria-label="Outlines only">${_OVM_OUTLINE_ICON}</button></span></div>`;
+            let html = `<label class="ovm-alpha"><span>opacity</span><input type="range" min="5" max="95" step="5" value="${pct}" aria-label="Overlay opacity"><span class="ovm-value">${pct}%</span></label>`;
+            html += '<div class="ovm-sep"></div>';
+            html += `<button class="ovm-item" type="button" role="menuitemcheckbox" data-act="outline"><span>outlines only</span><span class="ovm-check">${_OVERLAY_CHECK_ICON}</span></button>`;
             if (_overlayJumpAvailable()) {
-                html += `<div class="ovm-row" title="On a new case, go to the slice where the mask is largest"><span class="ovm-label">jump to mask</span>`
-                    + `<button class="ovm-switch" type="button" role="switch" data-act="jump" aria-label="Jump to mask on a new case"></button></div>`;
+                html += `<button class="ovm-item" type="button" role="menuitemcheckbox" data-act="jump"><span>jump to mask on new case</span><span class="ovm-check">${_OVERLAY_CHECK_ICON}</span></button>`;
             }
+            html += '<div class="ovm-sep"></div>';
+            html += '<button class="ovm-item" type="button" role="menuitem" data-act="all"><span class="ovm-all-text"></span></button>';
+            html += '<button class="ovm-item" type="button" role="menuitem" data-act="collapse"><span>collapse list</span></button>';
             menu.innerHTML = html;
-            const bar = menu.querySelector('.ovm-bar');
-            const setFrom = (x) => {
-                const r = bar.getBoundingClientRect();
-                _setOverlayAlpha(Math.round(Math.max(0.05, Math.min(0.95, (x - r.left) / r.width)) * 20) / 20);
-            };
-            bar.addEventListener('pointerdown', e => {
-                e.preventDefault();
-                bar.setPointerCapture(e.pointerId);
-                setFrom(e.clientX);
-                const move = ev => setFrom(ev.clientX);
-                const up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up); };
-                bar.addEventListener('pointermove', move);
-                bar.addEventListener('pointerup', up);
-                bar.addEventListener('pointercancel', up);
-            });
-            bar.closest('.ovm-row').addEventListener('wheel', e => {
-                e.preventDefault();
-                e.stopPropagation();
-                _setOverlayAlpha(overlayAlpha + (e.deltaY < 0 ? 0.05 : -0.05));
-            }, { passive: false });
-            bar.addEventListener('keydown', e => {
-                const step = { ArrowRight: 0.05, ArrowUp: 0.05, ArrowLeft: -0.05, ArrowDown: -0.05 }[e.key];
-                if (step === undefined) return;
-                e.preventDefault();
-                e.stopPropagation();
-                _setOverlayAlpha(overlayAlpha + step);
-            });
-            menu.querySelectorAll('button[data-act]').forEach(btn => btn.addEventListener('click', e => {
+            const slider = menu.querySelector('input');
+            slider.addEventListener('input', () => _setOverlayAlpha(slider.value / 100));
+            menu.querySelectorAll('.ovm-item').forEach(btn => btn.addEventListener('click', e => {
                 const act = btn.dataset.act;
-                if (act === 'fill' || act === 'outline') {
-                    if ((act === 'outline') !== overlayOutlineOnly) _overlayPaletteToggleOutline(e);
-                    else { e.preventDefault(); e.stopPropagation(); }
-                } else if (act === 'jump') _overlayPaletteToggleJump(e);
+                if (act === 'outline') _overlayPaletteToggleOutline(e);
+                else if (act === 'jump') _overlayPaletteToggleJump(e);
+                else if (act === 'all') _overlayPaletteToggleAll(e);
+                else if (act === 'collapse') { _overlayPaletteSetCollapsed(true, e); return; }
                 _syncOverlayMenu();
             }));
             _syncOverlayMenu();
         }
 
         function _syncOverlayMenu() {
-            const el = document.getElementById('overlay-palette');
-            const allBtn = el?.querySelector('.ovm-actions [data-act="all"]');
-            if (allBtn) {
-                const any = _visibleOverlayIndices().length > 0;
-                allBtn.textContent = any ? 'hide all' : 'show all';
-                allBtn.title = any ? 'Hide every overlay' : 'Show every overlay';
-            }
             const menu = document.getElementById('overlay-palette-menu');
             if (!menu || !_overlayMenuOpen) return;
             const pct = Math.round(overlayAlpha * 100);
-            const bar = menu.querySelector('.ovm-bar');
-            if (bar) { bar.style.setProperty('--v', `${pct}%`); bar.setAttribute('aria-valuenow', String(pct)); }
+            const slider = menu.querySelector('input');
+            if (slider && document.activeElement !== slider) slider.value = pct;
             const value = menu.querySelector('.ovm-value');
             if (value) value.textContent = `${pct}%`;
-            menu.querySelector('[data-act="fill"]')?.setAttribute('aria-checked', String(!overlayOutlineOnly));
-            menu.querySelector('[data-act="outline"]')?.setAttribute('aria-checked', String(!!overlayOutlineOnly));
-            menu.querySelector('[data-act="jump"]')?.setAttribute('aria-checked', String(!!overlayJumpToMask));
+            menu.querySelector('[data-act="outline"]')?.setAttribute('aria-checked', String(overlayOutlineOnly));
+            menu.querySelector('[data-act="jump"]')?.setAttribute('aria-checked', String(overlayJumpToMask));
+            const allText = menu.querySelector('.ovm-all-text');
+            if (allText) allText.textContent = _visibleOverlayIndices().length ? 'hide all overlays' : 'show all overlays';
         }
 
         function _reconcileOverlayMenu() {
-            const el = document.getElementById('overlay-palette');
-            const { menu } = _overlayPaletteParts(el);
-            const btn = el?.querySelector('.overlay-palette-more');
-            const usable = !!el && el.classList.contains('visible') && !el.classList.contains('collapsed') && !el.classList.contains('in-pane');
-            const open = _overlayMenuOpen && usable;
+            const menu = document.getElementById('overlay-palette-menu');
+            const btn = document.querySelector('#overlay-palette .overlay-palette-more');
+            const open = _overlayMenuOpen && !!btn;
             if (btn) {
                 btn.classList.toggle('open', open);
                 btn.setAttribute('aria-expanded', String(open));
             }
             if (!menu) return;
-            const was = menu.classList.contains('visible');
             menu.classList.toggle('visible', open);
-            el.classList.toggle('menu-open', open);
-            if (open) _syncOverlayMenu();
-            // The pill grew or shrank; a peeking or corner list keeps its edge.
-            if (was !== open) _reconcileOverlayPaletteAnchor();
+            if (!open) return;
+            // Right-aligned under the button; flips above it near the bottom of the window.
+            const r = btn.getBoundingClientRect();
+            const w = menu.offsetWidth, h = menu.offsetHeight;
+            const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w));
+            const below = r.bottom + 6;
+            const top = below + h > window.innerHeight - 8 ? Math.max(8, r.top - 6 - h) : below;
+            menu.style.left = `${Math.round(left)}px`;
+            menu.style.top = `${Math.round(top)}px`;
         }
 
         function _toggleOverlayMenu(e) {
@@ -23883,13 +23794,7 @@
 
         document.addEventListener('pointerdown', e => {
             if (!_overlayMenuOpen) return;
-            if (e.target.closest('#overlay-palette')) return;
-            _closeOverlayMenu();
-        }, true);
-        document.addEventListener('keydown', e => {
-            if (!_overlayMenuOpen || e.key !== 'Escape') return;
-            e.preventDefault();
-            e.stopImmediatePropagation();
+            if (e.target.closest('#overlay-palette-menu, #overlay-palette .overlay-palette-more')) return;
             _closeOverlayMenu();
         }, true);
 
@@ -24067,16 +23972,11 @@
             const el = document.getElementById('overlay-palette');
             if (!el) return;
             _overlayPaletteRows = [];
-            const { body } = _overlayPaletteParts(el);
             if (!_overlaySids.length) {
-                body.innerHTML = '';
+                el.innerHTML = '';
                 return;
             }
-            // Strip: collapsed by the user, or no room beside the image for the list
-            // (unless the mouse is on the strip, which peeks the list out of it).
-            const strip = _overlayPaletteCollapsed || (_overlayPaletteAutoStrip && !_overlayPalettePeek);
-            el.classList.toggle('collapsed', strip);
-            el.classList.toggle('peek', !strip && _overlayPaletteAutoStrip && _overlayPalettePeek);
+            el.classList.toggle('collapsed', _overlayPaletteCollapsed);
             el.classList.toggle('outline', overlayOutlineOnly);
             const rows = [];
             for (let i = 0; i < _overlaySids.length; i++) {
@@ -24093,15 +23993,13 @@
                     rows.push({ i, label: null, name: baseName, color: `#${_overlayColors[i]}` });
                 }
             }
-            if (strip) {
+            if (_overlayPaletteCollapsed) {
                 // Collapsed: a slim strip of the label colours, still glued to the view.
                 _closeOverlayMenu();
                 const dots = rows.slice(0, 24).map(row =>
                     `<span class="overlay-palette-swatch${_overlayLabelShown(row.i, row.label) ? '' : ' off'}" style="--ovp-c:${row.color}"></span>`
                 ).join('');
-                body.innerHTML = _overlayPaletteCollapsed
-                    ? `<button class="overlay-palette-restore" type="button" onclick="_overlayPaletteSetCollapsed(false, event)" aria-label="Show overlay list" title="Show overlay list">${dots}</button>`
-                    : `<button class="overlay-palette-restore" type="button" onfocus="_overlayPaletteSetPeek(true)" aria-label="Show overlay list">${dots}</button>`;
+                el.innerHTML = `<button class="overlay-palette-restore" type="button" onclick="_overlayPaletteSetCollapsed(false, event)" aria-label="Show overlay list" title="Show overlay list">${dots}</button>`;
                 return;
             }
             _ensureOverlaySliceCounts();
@@ -24130,9 +24028,11 @@
                 html += '</div>';
             });
             html += '</div>';
-            body.innerHTML = html;
-            _syncOverlayMenu();
-            const rowEls = body.querySelectorAll('.overlay-palette-row');
+            html += '<div class="overlay-palette-foot">';
+            html += `<button class="overlay-palette-more${_overlayMenuOpen ? ' open' : ''}" type="button" onclick="_toggleOverlayMenu(event)" aria-label="Overlay options" aria-haspopup="menu" aria-expanded="${_overlayMenuOpen}">${_OVERLAY_MORE_ICON}</button>`;
+            html += '</div>';
+            el.innerHTML = html;
+            const rowEls = el.querySelectorAll('.overlay-palette-row');
             _overlayPaletteRows = rows.map((row, r) => ({ ...row, el: rowEls[r] }));
             _overlayPaletteRows.forEach(row => {
                 const stripEls = row.el.querySelectorAll('.overlay-palette-strip');
@@ -24261,10 +24161,6 @@
             const pane = _overlayPalettePane();
             const canvas = _overlayPalettePaneCanvas(pane);
             el.classList.toggle('in-pane', !!canvas);
-            if (canvas && _overlayPaletteAutoStrip) {
-                _overlayPaletteAutoStrip = _overlayPalettePeek = false;
-                _renderOverlayPalette();
-            }
             if (canvas) {
                 const c = canvas.getBoundingClientRect();
                 const p = (canvas.closest('.compare-pane, .qv-pane') || canvas).getBoundingClientRect();
@@ -24281,47 +24177,26 @@
             }
             el.style.removeProperty('bottom');
             const anchorRect = anchor.getBoundingClientRect();
-            // Single view: always outside, beside the image's right edge, top edges level.
-            // The full list when it fits; else the slim colour strip (the list peeks
-            // out of it on hover). Ortho panes, or no room even for the strip: in the
-            // image's top-right corner.
+            // Sit flush against the right edge of the view, as tall as the view.
+            // Only when there is no room beside it (or the view is an ortho pane),
+            // sit in its top-right corner.
+            // Docked, the list may narrow (down to _OVP_DOCK_MIN_W) to fit the room beside the view.
             const gap = 12;
-            const space = hostRect.right - anchorRect.right;
+            const room = hostRect.right - anchorRect.right - gap * 2;
             const inPane = anchor.classList.contains('mv-pane');
-            const listFits = space - gap * 2 >= _OVP_DOCK_MIN_W;
-            const stripGap = Math.min(gap, Math.floor((space - _OVP_STRIP_COL_W) / 2));
-            const stripFits = stripGap >= 6;
-            const autoStrip = !inPane && !_overlayPaletteCollapsed && !listFits && stripFits;
-            if (autoStrip !== _overlayPaletteAutoStrip) {
-                _overlayPaletteAutoStrip = autoStrip;
-                if (!autoStrip) _overlayPalettePeek = false;
-                _renderOverlayPalette();
-            }
-            const strip = _overlayPaletteCollapsed || autoStrip;
-            const docked = !inPane && (strip ? stripFits : listFits);
+            const docked = !inPane && (_overlayPaletteCollapsed ? room >= 26 : room >= _OVP_DOCK_MIN_W);
+            if (docked && !_overlayPaletteCollapsed) el.style.maxWidth = `${Math.min(_OVP_DOCK_W, Math.floor(room))}px`;
+            else el.style.removeProperty('max-width');
+            const top = Math.max(0, Math.round(anchorRect.top - hostRect.top + (docked ? 0 : 10)));
             el.classList.toggle('docked', docked);
-            el.style.top = `${Math.max(0, Math.round(anchorRect.top - hostRect.top + (docked ? 0 : 10)))}px`;
+            el.style.top = `${top}px`;
             el.style.maxHeight = `${Math.max(80, Math.round(anchorRect.height - (docked ? 0 : 20)))}px`;
-            if (docked && strip) {
-                const left = anchorRect.right - hostRect.left + stripGap;
-                if (_overlayPalettePeek) {
-                    // Peeking: the list grows leftwards over the image from the strip's right edge.
-                    el.style.left = 'auto';
-                    el.style.right = `${Math.max(0, Math.round(hostRect.width - left - _OVP_STRIP_COL_W))}px`;
-                    el.style.maxWidth = `${Math.min(_OVP_DOCK_W, Math.round(anchorRect.width))}px`;
-                } else {
-                    el.style.left = `${Math.round(left)}px`;
-                    el.style.right = 'auto';
-                    el.style.removeProperty('max-width');
-                }
-            } else if (docked) {
+            if (docked) {
                 el.style.left = `${Math.round(anchorRect.right - hostRect.left + gap)}px`;
                 el.style.right = 'auto';
-                el.style.maxWidth = `${Math.min(_OVP_DOCK_W, Math.floor(space - gap * 2))}px`;
             } else {
                 el.style.right = `${Math.max(0, Math.round(hostRect.right - anchorRect.right + 10))}px`;
                 el.style.removeProperty('left');
-                el.style.removeProperty('max-width');
             }
         }
 
@@ -24329,8 +24204,7 @@
             const el = document.getElementById('overlay-palette');
             if (!el || el.dataset.hoverReady === '1') return;
             el.dataset.hoverReady = '1';
-            el.addEventListener('pointerenter', () => _overlayPaletteSetPeek(true));
-            el.addEventListener('pointerleave', () => { _overlayPaletteFocus(null); _overlayPaletteSetPeek(false); });
+            el.addEventListener('pointerleave', () => _overlayPaletteFocus(null));
             // Zoom and mode switches resize the view without a UI reconcile;
             // keep the list glued to its edge.
             if (typeof ResizeObserver === 'undefined') return;
