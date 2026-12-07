@@ -443,6 +443,40 @@ def register_query_routes(app, *, get_session_or_404, pil_image, pil_imageops) -
             },
         )
 
+    @app.get("/overlay_names/{sid}")
+    def get_overlay_names(
+        sid: str, base_sid: str = "", session=Depends(get_session_or_404)
+    ):
+        """Mask name and label names for an overlay (see _mask_names)."""
+        from arrayview._mask_names import resolve
+
+        return resolve(session, SESSIONS.get(str(base_sid)) if base_sid else None)
+
+    @app.post("/overlay_names/{sid}")
+    async def post_overlay_names(
+        sid: str, request: Request, session=Depends(get_session_or_404)
+    ):
+        """Rename a mask or its labels: {"name"?, "labels"?: {value: name}, "persist"?}."""
+        from arrayview._mask_names import set_names
+
+        try:
+            body = await request.json()
+        except Exception:
+            raise HTTPException(status_code=400, detail="invalid json")
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="invalid body")
+        base_sid = str(body.get("base_sid") or "")
+        try:
+            return set_names(
+                session,
+                body.get("name") if isinstance(body.get("name"), str) else None,
+                body.get("labels") if isinstance(body.get("labels"), dict) else None,
+                persist=bool(body.get("persist", True)),
+                base=SESSIONS.get(base_sid) if base_sid else None,
+            )
+        except OSError as exc:
+            raise HTTPException(status_code=500, detail=f"could not save: {exc}")
+
     @app.get("/info/{sid}")
     def get_info(
         sid: str,

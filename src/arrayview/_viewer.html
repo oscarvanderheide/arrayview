@@ -1651,8 +1651,30 @@
             transition: opacity 160ms ease;
         }
         #overlay-palette:hover { opacity: 1; }
-        /* Shown while scrolling; fades out shortly after. */
-        #overlay-palette.visible.dozing { opacity: 0; pointer-events: none; transition: opacity 450ms ease; }
+        /* At rest the rows read as names; while scrolling each name gives way
+           to where that mask sits along the scrolled axis. */
+        #overlay-palette .ovp-slot { display: grid; align-items: center; min-width: 0; }
+        #overlay-palette .ovp-slot > * { grid-area: 1 / 1; }
+        #overlay-palette .overlay-palette-name { transition: opacity 160ms ease; }
+        #overlay-palette .overlay-palette-strips {
+            display: flex; gap: 4px; align-items: center;
+            opacity: 0; pointer-events: none;
+            transition: opacity 160ms ease;
+        }
+        #overlay-palette.scrolling .overlay-palette-name { opacity: 0; transition-duration: 90ms; }
+        #overlay-palette.scrolling .overlay-palette-strips { opacity: 1; pointer-events: auto; transition-duration: 90ms; }
+        #overlay-palette .ovp-name-edit {
+            width: 100%; min-width: 10ch; box-sizing: border-box;
+            margin: 0; padding: 0 2px;
+            border: 0; border-radius: 3px;
+            outline: 1px solid var(--text);
+            background: var(--surface-2); color: var(--text);
+            font: inherit;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #overlay-palette .overlay-palette-name,
+            #overlay-palette .overlay-palette-strips { transition: none; }
+        }
         #overlay-palette.visible { display: flex; flex-direction: column; }
         /* Docked beside the view it reads as the image's legend: no card, rows
            straight on the page, the first one level with the image's top edge. */
@@ -1698,9 +1720,9 @@
         /* Footer: just the options button, bottom-right. */
         /* Side by side: small, in the hovered pane's corner; no options button. */
         #overlay-palette.in-pane:not(.collapsed) { font-size: 10px; padding: 2px 2px 3px; border-radius: var(--radius); }
-        #overlay-palette.in-pane .overlay-palette-row { grid-template-columns: 7px minmax(0, 1fr) 44px; gap: 6px; height: 18px; padding: 0 4px; }
+        #overlay-palette.in-pane .overlay-palette-row { grid-template-columns: 7px minmax(0, auto); gap: 6px; height: 18px; padding: 0 4px; }
         #overlay-palette.in-pane .overlay-palette-swatch { width: 7px; height: 7px; }
-        #overlay-palette.in-pane .overlay-palette-name { max-width: 12ch; }
+        #overlay-palette.in-pane .overlay-palette-name { max-width: 24ch; }
         #overlay-palette.in-pane .overlay-palette-strip { width: 44px; height: 8px; }
         #overlay-palette.in-pane .overlay-palette-foot { display: none; }
         .overlay-palette-foot {
@@ -1799,7 +1821,7 @@
         #overlay-palette-menu .ovm-sep { height: 1px; margin: 4px 6px; background: var(--border-subtle); }
         .overlay-palette-row {
             display: grid;
-            grid-template-columns: 8px minmax(0, 1fr) 56px;
+            grid-template-columns: 8px minmax(0, auto);
             align-items: center;
             gap: 8px;
             height: 22px;
@@ -6360,7 +6382,7 @@
     <div id="preferences-hint" title="Preferences" aria-label="Preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 9 19.37a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.63 15 1.7 1.7 0 0 0 3.08 14H3v-4h.08A1.7 1.7 0 0 0 4.63 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.63 1.7 1.7 0 0 0 10 3.08V3h4v.08A1.7 1.7 0 0 0 15 4.63a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.37 9 1.7 1.7 0 0 0 20.92 10H21v4h-.08A1.7 1.7 0 0 0 19.4 15z"></path></svg></div>
     <div id="qmri-hint" title="qMRI options"></div>
     <button id="roi-shape-btn" type="button" aria-haspopup="true" aria-expanded="false"></button>
-    <button id="overlay-opts-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Overlay options" title="Overlay options"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="1.75" width="12.5" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 10.6c-1.1-1.4-.4-3.9 1.6-4.8 1.9-.9 4.3-.3 4.9 1.4.6 1.8-.6 3.8-2.6 4.3-1.5.4-3.1 0-3.9-.9Z" fill="currentColor"/></svg></button>
+    <button id="overlay-opts-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Overlay options" title="Overlay options"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.25 14 5.5 8 8.75 2 5.5Z" fill="currentColor" fill-opacity="0.3"/><path d="M2 8.25 8 11.5l6-3.25"/><path d="M2 11 8 14.25 14 11"/></svg></button>
     <div id="overlay-hover-name" aria-hidden="true"></div>
     <canvas id="mv-orientation"></canvas>
     <div id="dynamic-island"></div>
@@ -6630,6 +6652,73 @@
         const _overlayNamesParam = urlParams.get('overlay_names') || '';
         const _overlayNamesArr = _overlayNamesParam ? _overlayNamesParam.split(',').map(s => s.trim()).filter(Boolean) : [];
         let _overlayLabels = _overlaySids.map((_, i) => _overlayNamesArr[i] || `overlay ${i + 1}`);
+        // Names from the server (typed in the viewer, given from Python, a
+        // dataset.json next to the mask, or the trimmed file name).
+        const _overlayNameInfo = new Map();  // overlay sid -> {name, labels: {value: name}}
+        let _overlayRenaming = null;          // {i, label} while a legend name is being typed
+
+        function _overlayLabelName(i, label) {
+            return _overlayNameInfo.get(_overlaySids[i])?.labels?.[String(label)] || null;
+        }
+
+        // A label row's text: its name (or number), prefixed by the mask when there are several.
+        function _overlayLabelText(i, label) {
+            const own = _overlayLabelName(i, label) || String(label);
+            return _overlaySids.length > 1 ? `${_overlayLabels[i] || `overlay ${i + 1}`} · ${own}` : own;
+        }
+
+        function _applyOverlayNames(ovSid, info) {
+            if (!info || typeof info !== 'object') return;
+            _overlayNameInfo.set(ovSid, { name: info.name || '', labels: info.labels && typeof info.labels === 'object' ? info.labels : {} });
+            const i = _overlaySids.indexOf(ovSid);
+            if (i >= 0 && info.name) _overlayLabels[i] = info.name;
+        }
+
+        function _refreshOverlayNamesUI() {
+            if (typeof _renderOverlayPalette === 'function') _renderOverlayPalette();
+            if (typeof renderIsland === 'function') renderIsland();
+            const tag = document.getElementById('overlay-hover-name');
+            if (tag) tag.dataset.sig = '';
+        }
+
+        async function _loadOverlayNames(sids = _overlaySids.slice()) {
+            await Promise.all(sids.map(async ovSid => {
+                try {
+                    const response = await proxyFetch(`/overlay_names/${ovSid}?base_sid=${encodeURIComponent(sid)}`);
+                    if (response.ok) _applyOverlayNames(ovSid, await response.json());
+                } catch (_error) { /* keep the name we have */ }
+            }));
+            _refreshOverlayNamesUI();
+        }
+
+        // Rename a mask (label null) or one label of a label map; "" goes back to the automatic name.
+        async function _overlayRename(i, label, value) {
+            const ovSid = _overlaySids[i];
+            if (!ovSid) return;
+            const info = _overlayNameInfo.get(ovSid) || { name: _overlayLabels[i], labels: {} };
+            if (label === null) {
+                if (value) _overlayLabels[i] = value;
+            } else {
+                const labels = { ...info.labels };
+                if (value) labels[String(label)] = value; else delete labels[String(label)];
+                _overlayNameInfo.set(ovSid, { ...info, labels });
+            }
+            _refreshOverlayNamesUI();
+            const body = label === null ? { name: value } : { labels: { [String(label)]: value } };
+            body.base_sid = sid;
+            try {
+                const response = await proxyFetch(`/overlay_names/${ovSid}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                if (!response.ok) throw new Error(String(response.status));
+                _applyOverlayNames(ovSid, await response.json());
+                _refreshOverlayNamesUI();
+            } catch (_error) {
+                showToast('Could not save that name; it only lasts until you close the viewer');
+            }
+        }
 
         async function _loadOverlayLabelValues() {
             const results = await Promise.all(_overlaySids.map(async overlaySid => {
@@ -19957,6 +20046,7 @@
             if (Number.isInteger(data.data_version)) _watchDataVersion = data.data_version;
 
             await _loadOverlayLabelValues();
+            _loadOverlayNames();
 
             reportParent('metadata-loaded', {
                 sid,
@@ -24032,6 +24122,7 @@
         function _renderOverlayPalette() {
             const el = document.getElementById('overlay-palette');
             if (!el) return;
+            if (_overlayRenaming) return;  // redrawn when the name is in
             _overlayPaletteRows = [];
             if (!_overlaySids.length) {
                 el.innerHTML = '';
@@ -24045,10 +24136,9 @@
                 const labels = _overlayLabelValues[i] || [];
                 if (labels.length > 1) {
                     // One row per label; the mask name is only needed to tell several masks apart.
-                    const prefix = _overlaySids.length > 1 ? `${baseName} · ` : '';
                     for (const label of labels) {
                         const rgb = LABEL_COLORS[(label - 1) % LABEL_COLORS.length];
-                        rows.push({ i, label, name: `${prefix}${label}`, title: `${baseName} · label ${label}`, color: `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})` });
+                        rows.push({ i, label, name: _overlayLabelText(i, label), title: `${baseName} · label ${label}`, color: `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})` });
                     }
                 } else {
                     rows.push({ i, label: null, name: baseName, color: `#${_overlayColors[i]}` });
@@ -24080,13 +24170,13 @@
                 if (dimmed) cls.push('dimmed');
                 const labelArg = row.label === null ? 'null' : row.label;
                 const tip = row.title || row.name;
-                html += `<div class="${cls.join(' ')}" data-row="${r}" onpointerenter="_overlayPaletteFocus(${row.i}, ${labelArg})" onclick="_overlayPaletteToggle(${row.i}, ${labelArg})" title="${_roiHtmlEscape(shown ? `Hide ${tip}` : `Show ${tip}`)}">`;
+                html += `<div class="${cls.join(' ')}" data-row="${r}" onpointerenter="_overlayPaletteFocus(${row.i}, ${labelArg})" onpointerdown="_overlayPaletteRowDown(event, ${row.i}, ${labelArg})" onclick="_overlayPaletteRowClick(event, ${row.i}, ${labelArg})" title="${_roiHtmlEscape(`${shown ? 'Hide' : 'Show'} ${tip} · double-click to rename`)}">`;
                 html += `<span class="overlay-palette-swatch" style="--ovp-c:${row.color}"></span>`;
-                html += `<span class="overlay-palette-name">${_roiHtmlEscape(row.name)}</span>`;
+                html += `<span class="ovp-slot"><span class="overlay-palette-name">${_roiHtmlEscape(row.name)}</span><span class="overlay-palette-strips">`;
                 planes.forEach((plane, k) => {
                     html += `<svg class="overlay-palette-strip" viewBox="0 0 ${_OVP_STRIP_W} ${_OVP_STRIP_H}" preserveAspectRatio="none" style="--ovp-c:${row.color || 'var(--text)'}" onpointerdown="_overlayPaletteStripDown(event, ${r}, ${k})" onclick="event.stopPropagation()"><path class="overlay-palette-strip-fill" d=""></path><line class="overlay-palette-tick" x1="0" x2="0" y1="0" y2="${_OVP_STRIP_H}"></line></svg>`;
                 });
-                html += '</div>';
+                html += '</span></span></div>';
             });
             html += '</div>';
             el.innerHTML = html;
@@ -24254,9 +24344,10 @@
             el.style.maxHeight = `${Math.max(40, Math.round(box.bottom - box.top - 16))}px`;
         }
 
-        // ── Awake while scrolling ──
-        // The legend shows when the slice changes and fades out a moment after
-        // the last change; the mouse on it keeps it up.
+        // ── Scrolling ──
+        // The legend lists mask names; while the slice changes, and a moment
+        // after, it shows each mask's spread along the scrolled axis instead.
+        // The mouse on it keeps that up.
         const _OVP_AWAKE_MS = 1400;
         let _overlayPaletteAwake = false;
         let _overlayPaletteAwakeTimer = 0;
@@ -24287,7 +24378,7 @@
             clearTimeout(_overlayPaletteAwakeTimer);
             if (_overlayPaletteOver) return;   // leaving it starts the clock again
             _overlayPaletteAwake = false;
-            document.getElementById('overlay-palette')?.classList.add('dozing');
+            document.getElementById('overlay-palette')?.classList.remove('scrolling');
         }
 
         function _installOverlayPaletteHover() {
@@ -24295,7 +24386,7 @@
             if (!el || el.dataset.hoverReady === '1') return;
             el.dataset.hoverReady = '1';
             el.addEventListener('pointerenter', () => {
-                if (el.classList.contains('dozing')) return;
+                if (!el.classList.contains('scrolling')) return;
                 _overlayPaletteOver = true;
                 clearTimeout(_overlayPaletteAwakeTimer);
             });
@@ -24331,11 +24422,75 @@
                 });
             }
             el.classList.toggle('visible', show);
-            el.classList.toggle('dozing', !_overlayPaletteAwake);
+            el.classList.toggle('scrolling', _overlayPaletteAwake);
             // The render above ran while still hidden, which skips the ticks.
             if (show) _syncOverlayPaletteSlice();
-            el.setAttribute('aria-hidden', show && _overlayPaletteAwake ? 'false' : 'true');
+            el.setAttribute('aria-hidden', show ? 'false' : 'true');
             _reconcileOverlayMenu();
+        }
+
+        // A click switches the row's mask on or off; a second press on the same
+        // row right after undoes that and starts renaming it instead. Caught on
+        // the press: the click toggle redraws the rows, so the second click
+        // (and any dblclick) never reaches the row it started on.
+        let _overlayRowPress = { key: '', t: 0 };
+        function _overlayPaletteRowDown(e, i, label) {
+            if (e.button !== 0 || e.target.closest('.ovp-name-edit, .overlay-palette-strip')) return;
+            const key = `${i}:${label}`;
+            const now = performance.now();
+            if (_overlayRowPress.key === key && now - _overlayRowPress.t < 400) {
+                _overlayRowPress = { key: '', t: 0 };
+                e.preventDefault();  // no mousedown: focus stays in the name box
+                _overlayPaletteToggle(i, label);
+                _overlayPaletteStartRename(i, label);
+                return;
+            }
+            _overlayRowPress = { key, t: now };
+        }
+
+        function _overlayPaletteRowClick(e, i, label) {
+            if (_overlayRenaming || e.target.closest('.ovp-name-edit')) return;
+            _overlayPaletteToggle(i, label);
+        }
+
+        function _overlayPaletteStartRename(i, label) {
+            const el = document.getElementById('overlay-palette');
+            const row = _overlayPaletteRows.find(r => r.i === i && r.label === label);
+            const nameEl = row?.el?.querySelector('.overlay-palette-name');
+            if (!el || !nameEl) return;
+            // Typing happens on the names, not the strips.
+            clearTimeout(_overlayPaletteAwakeTimer);
+            _overlayPaletteAwake = false;
+            el.classList.remove('scrolling');
+            const current = label === null ? (_overlayLabels[i] || '') : (_overlayLabelName(i, label) || '');
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'ovp-name-edit';
+            input.value = current;
+            input.placeholder = label === null ? `overlay ${i + 1}` : `label ${label}`;
+            input.spellcheck = false;
+            input.setAttribute('aria-label', label === null ? 'Mask name' : `Name of label ${label}`);
+            _overlayRenaming = { i, label };
+            nameEl.replaceWith(input);
+            input.focus();
+            input.select();
+            let done = false;
+            const finish = save => {
+                if (done) return;
+                done = true;
+                _overlayRenaming = null;
+                const value = input.value.trim();
+                if (save && value !== current) _overlayRename(i, label, value);
+                else _renderOverlayPalette();
+            };
+            input.addEventListener('keydown', ev => {
+                ev.stopPropagation();
+                if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
+                else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+            });
+            ['keyup', 'keypress', 'click', 'pointerdown', 'dblclick'].forEach(type =>
+                input.addEventListener(type, ev => ev.stopPropagation()));
+            input.addEventListener('blur', () => finish(true));
         }
 
         function _overlayPaletteToggle(idx, label = null) {
@@ -24602,9 +24757,8 @@
             input.select();
             const commit = () => {
                 const val = input.value.trim();
-                _overlayLabels[idx] = val || `overlay ${idx + 1}`;
-                renderIsland();
-                _renderOverlayPalette();
+                if (val === current) { renderIsland(); return; }
+                _overlayRename(idx, null, val);
             };
             input.addEventListener('blur', commit);
             input.addEventListener('keydown', e => {
@@ -24647,6 +24801,7 @@
                     }
                 } catch (_error) { /* keep the source-level row */ }
                 _overlayLabelValues.push(labels);
+                _loadOverlayNames([result.sid]);
                 _overlayVisibility = 'all';
                 renderIsland();
                 _reconcileOverlayPalette();
@@ -32249,7 +32404,7 @@
                     const label = Math.round(v);
                     if (!_overlayLabelShown(i, label)) return;
                     const rgb = LABEL_COLORS[(label - 1) % LABEL_COLORS.length];
-                    hits.push({ name: `${base} · ${label}`, color: `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})` });
+                    hits.push({ name: _overlayLabelName(i, label) ? _overlayLabelText(i, label) : `${base} · ${label}`, color: `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})` });
                 } else {
                     hits.push({ name: base, color: `#${_overlayColors[i]}` });
                 }

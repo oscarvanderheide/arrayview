@@ -3647,6 +3647,8 @@ def _view_overlay_arrays(overlay) -> list:
 
     if overlay is None:
         return []
+    if isinstance(overlay, dict):
+        overlay = list(overlay.values())
     out = []
     for item in overlay if isinstance(overlay, (list, tuple)) else [overlay]:
         if not isinstance(item, np.ndarray):
@@ -3656,6 +3658,43 @@ def _view_overlay_arrays(overlay) -> list:
                 pass
         out.append(item)
     return out
+
+
+def _view_overlay_names(overlay, overlay_labels) -> tuple[list, list]:
+    """Mask names and label names for view(overlay=..., overlay_labels=...).
+
+    ``overlay={"tumour": seg}`` names each mask; otherwise a mask is named after
+    the caller's variable when there is one (filled in by view()). Label names
+    are ``{value: name}`` for every mask, or a list of such dicts, one per mask.
+    """
+    if overlay is None:
+        return [], []
+    if isinstance(overlay, dict):
+        names = [str(k) for k in overlay]
+    else:
+        items = overlay if isinstance(overlay, (list, tuple)) else [overlay]
+        names = [None] * len(items)
+    if isinstance(overlay_labels, dict):
+        labels = [dict(overlay_labels)] * len(names)
+    elif isinstance(overlay_labels, (list, tuple)):
+        labels = [dict(d) if isinstance(d, dict) else None for d in overlay_labels]
+        labels = (labels + [None] * len(names))[: len(names)]
+    else:
+        labels = [None] * len(names)
+    labels = [
+        {str(int(k)): str(v) for k, v in d.items()} if d else None for d in labels
+    ]
+    return names, labels
+
+
+def _name_overlay_session(port: int, sid: str, labels: dict | None) -> None:
+    """Hand Python-given label names to a server-side overlay (not saved to disk)."""
+    if not labels:
+        return
+    try:
+        _server_json_request(port, f"/overlay_names/{sid}", {"labels": labels, "persist": False})
+    except Exception:
+        pass  # names are a nicety; never fail the launch over them
 
 
 def _caller_variable_name(obj) -> str | None:
@@ -3692,6 +3731,7 @@ def view(
     window: str | bool | None = None,
     rgb: bool | list = False,
     overlay=None,
+    overlay_labels=None,
     floating: bool = False,
     mode: str | None = None,
     dims=None,
@@ -3740,6 +3780,10 @@ def view(
 
     ``overlay`` — a single array or list of arrays to composite as overlays.
     Each overlay is assigned an auto-palette color from _OVERLAY_PALETTE.
+    Pass a dict (``overlay={"tumour": seg}``) to name the masks; otherwise
+    they take the caller's variable names. ``overlay_labels`` names the
+    values of a label map: ``{1: "edema", 2: "core"}`` for every mask, or a
+    list of such dicts, one per mask.
 
     ``mode``, ``dims``, ``index``, ``cmap``, ``vmin``/``vmax`` and ``log`` set
     the view the viewer opens with: the viewing mode (``"ortho"``,
@@ -3783,6 +3827,12 @@ def view(
     _var_names = (
         [_caller_variable_name(arr) for arr in arrays] if len(arrays) > 1 else []
     )
+    _ov_names, _ov_label_names = _view_overlay_names(overlay, overlay_labels)
+    if overlay is not None and not isinstance(overlay, dict):
+        for _k, _ov_item in enumerate(
+            overlay if isinstance(overlay, (list, tuple)) else [overlay]
+        ):
+            _ov_names[_k] = _caller_variable_name(_ov_item)
 
     height = _normalize_inline_height(height)
     _inline_mode_heights = _normalize_inline_mode_heights(mode_heights)
@@ -4025,7 +4075,8 @@ def view(
                     _result = _load_session_from_filepath(
                         port,
                         _tmp_path,
-                        f"overlay {_ov_i + 1}",
+                        (_ov_names[_ov_i] if _ov_i < len(_ov_names) else None)
+                        or f"overlay {_ov_i + 1}",
                         expected_server_id=_expected_server_id,
                         release_on_disconnect=inline,
                     )
@@ -4037,6 +4088,10 @@ def view(
                 if "error" in _result:
                     raise RuntimeError(_result["error"])
                 _overlay_sids.append(str(_result["sid"]))
+                if _ov_i < len(_ov_label_names):
+                    _name_overlay_session(
+                        port, str(_result["sid"]), _ov_label_names[_ov_i]
+                    )
             _overlay_colors = [
                 _OVERLAY_PALETTE[i % len(_OVERLAY_PALETTE)]
                 for i in range(len(_overlay_sids))
@@ -4176,7 +4231,13 @@ def view(
     _overlay_colors = []
     if overlay is not None:
         for _i, _ov_arr in enumerate(_view_overlay_arrays(overlay)):
-            _ov_session = _session_mod.Session(_ov_arr, name=f"overlay {_i + 1}")
+            _ov_session = _session_mod.Session(
+                _ov_arr,
+                name=(_ov_names[_i] if _i < len(_ov_names) else None)
+                or f"overlay {_i + 1}",
+            )
+            if _i < len(_ov_label_names) and _ov_label_names[_i]:
+                _ov_session.mask_label_names = _ov_label_names[_i]
             _session_mod.SESSIONS[_ov_session.sid] = _ov_session
             _overlay_sids.append(_ov_session.sid)
             _overlay_colors.append(_OVERLAY_PALETTE[_i % len(_OVERLAY_PALETTE)])
