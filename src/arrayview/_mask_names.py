@@ -33,11 +33,35 @@ _EXTENSIONS = (
 _SEPARATORS = "_-. "
 
 
+def _collection_files(session) -> list[str]:
+    """Case files behind a --match / directory collection mask (no single filepath)."""
+    matrix = getattr(getattr(session, "data", None), "_file_matrix", None)
+    if not isinstance(matrix, (list, tuple)):
+        return []
+    out = []
+    for row in matrix:
+        for path in row if isinstance(row, (list, tuple)) else [row]:
+            if isinstance(path, str) and path:
+                out.append(path)
+    return out
+
+
 def _store_key(session) -> str | None:
-    """Real path of the mask's file; None for arrays with no file to remember."""
+    """Real path of the mask's file; None for arrays with no file to remember.
+
+    A collection mask is remembered by the folder holding all its cases plus
+    its role name, so a rename carries over every case.
+    """
     filepath = getattr(session, "filepath", None)
     if not filepath:
-        return None
+        files = _collection_files(session)
+        if not files:
+            return None
+        try:
+            root = os.path.realpath(os.path.commonpath([os.path.dirname(f) for f in files]))
+        except (OSError, ValueError):
+            return None
+        return f"{root}#collection:{getattr(session, 'name', '')}"
     try:
         path = os.path.realpath(str(filepath))
     except (OSError, ValueError):
@@ -222,7 +246,8 @@ def resolve(session, base=None) -> dict:
     else:
         name = str(getattr(session, "name", "") or "")
 
-    labels = dataset_json_labels(getattr(session, "filepath", None))
+    source = getattr(session, "filepath", None) or next(iter(_collection_files(session)), None)
+    labels = dataset_json_labels(source)
     labels.update(_clean_labels(getattr(session, "mask_label_names", None)))
 
     given = getattr(session, "mask_given_name", None)
