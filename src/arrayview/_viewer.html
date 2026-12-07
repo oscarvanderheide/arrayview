@@ -1651,6 +1651,8 @@
             transition: opacity 160ms ease;
         }
         #overlay-palette:hover { opacity: 1; }
+        /* Shown while scrolling; fades out shortly after. */
+        #overlay-palette.visible.dozing { opacity: 0; pointer-events: none; transition: opacity 450ms ease; }
         #overlay-palette.visible { display: flex; flex-direction: column; }
         /* Docked beside the view it reads as the image's legend: no card, rows
            straight on the page, the first one level with the image's top edge. */
@@ -1713,17 +1715,59 @@
             position: fixed; z-index: 60;
             display: none;
             box-sizing: border-box;
-            width: 216px;
-            padding: 5px;
+            width: 212px;
+            padding: 4px;
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: var(--radius);
-            box-shadow: var(--surface-shadow-strong);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
             color: var(--text);
             font-family: 'SF Mono', ui-monospace, 'Cascadia Code', 'JetBrains Mono', monospace;
             font-size: 11px;
+            transform-origin: bottom right;
         }
-        #overlay-palette-menu.visible { display: block; }
+        #overlay-palette-menu.visible { display: block; animation: ovm-open 140ms cubic-bezier(.2, .8, .2, 1); }
+        @keyframes ovm-open { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
+        @media (prefers-reduced-motion: reduce) { #overlay-palette-menu.visible { animation: none; } }
+        /* Fill / outline: the same icon row as the ROI shape menu. */
+        #overlay-palette-menu .ovm-tools { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 2px 0 4px; }
+        #overlay-palette-menu .ovm-tool {
+            display: grid; place-items: center;
+            width: 26px; height: 26px; padding: 0;
+            border: 0; border-radius: 6px; background: transparent;
+            color: var(--muted); cursor: pointer;
+        }
+        #overlay-palette-menu .ovm-tool:hover { color: var(--text); background: var(--surface-2); }
+        #overlay-palette-menu .ovm-tool.on { color: var(--active-dim); background: color-mix(in srgb, var(--active-dim) 14%, transparent); }
+        #overlay-palette-menu .ovm-tool:focus-visible { outline: 1px solid var(--text); outline-offset: -1px; }
+        #overlay-palette-menu .ovm-tool svg { width: 15px; height: 15px; display: block; }
+        /* Overlay options button: left of the logo, the qMRI button and the ROI shape button. */
+        #overlay-opts-btn {
+            position: fixed; bottom: 14px; right: 46px; z-index: 6;
+            width: 22px; height: 22px; padding: 0;
+            display: none; align-items: center; justify-content: center;
+            border: 0; border-radius: 6px; background: transparent;
+            color: var(--muted); cursor: pointer;
+            transition: color 0.12s, background 0.12s;
+        }
+        #overlay-opts-btn.visible { display: flex; }
+        body:has(#qmri-hint.visible) #overlay-opts-btn,
+        body:has(#roi-shape-btn.visible) #overlay-opts-btn { right: 76px; }
+        body:has(#qmri-hint.visible):has(#roi-shape-btn.visible) #overlay-opts-btn { right: 106px; }
+        #overlay-opts-btn:hover, #overlay-opts-btn[aria-expanded="true"] { color: var(--text); background: var(--surface-2); }
+        #overlay-opts-btn:focus-visible { outline: 1px solid var(--text); outline-offset: 1px; }
+        #overlay-opts-btn svg { width: 16px; height: 16px; display: block; }
+        /* Mask name next to the pointer while it is over a mask. */
+        #overlay-hover-name {
+            position: fixed; z-index: 34; pointer-events: none;
+            display: none; flex-direction: column; gap: 1px;
+            font: 11px 'SF Mono', ui-monospace, 'Cascadia Code', 'JetBrains Mono', monospace;
+            color: #fff; white-space: nowrap;
+            -webkit-text-stroke: var(--on-image-stroke); paint-order: stroke fill;
+        }
+        #overlay-hover-name.visible { display: flex; }
+        #overlay-hover-name .ohn-row { display: flex; align-items: center; gap: 5px; }
+        #overlay-hover-name .ohn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ovp-c); box-shadow: 0 0 0 1px #000; flex: none; }
         #overlay-palette-menu .ovm-alpha {
             display: grid; grid-template-columns: auto minmax(0, 1fr) 4ch; align-items: center; gap: 10px;
             height: 28px; padding: 0 8px;
@@ -4984,7 +5028,7 @@
         /* ── Zen / focus mode ────────────────────────────────────── */
         body.zen-mode #array-name, body.zen-mode #info,
         body.zen-mode #slim-cb-wrap, body.zen-mode #mode-eggs, body.zen-mode #mode-picker, body.zen-mode #mode-picker-dim,
-        body.zen-mode #help-hint, body.zen-mode #roi-shape-btn, body.zen-mode #link-hint, body.zen-mode #status,
+        body.zen-mode #help-hint, body.zen-mode #roi-shape-btn, body.zen-mode #overlay-opts-btn, body.zen-mode #link-hint, body.zen-mode #status,
         body.zen-mode #toast, body.zen-mode #dim-active-underline,
         body.zen-mode #overlay-palette { opacity:0 !important; transition:opacity 0.6s ease; pointer-events:none !important; }
         body.zen-mode .qv-cb-island,
@@ -6316,6 +6360,8 @@
     <div id="preferences-hint" title="Preferences" aria-label="Preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 9 19.37a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.63 15 1.7 1.7 0 0 0 3.08 14H3v-4h.08A1.7 1.7 0 0 0 4.63 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.63 1.7 1.7 0 0 0 10 3.08V3h4v.08A1.7 1.7 0 0 0 15 4.63a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.37 9 1.7 1.7 0 0 0 20.92 10H21v4h-.08A1.7 1.7 0 0 0 19.4 15z"></path></svg></div>
     <div id="qmri-hint" title="qMRI options"></div>
     <button id="roi-shape-btn" type="button" aria-haspopup="true" aria-expanded="false"></button>
+    <button id="overlay-opts-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Overlay options" title="Overlay options"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="1.75" width="12.5" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 10.6c-1.1-1.4-.4-3.9 1.6-4.8 1.9-.9 4.3-.3 4.9 1.4.6 1.8-.6 3.8-2.6 4.3-1.5.4-3.1 0-3.9-.9Z" fill="currentColor"/></svg></button>
+    <div id="overlay-hover-name" aria-hidden="true"></div>
     <canvas id="mv-orientation"></canvas>
     <div id="dynamic-island"></div>
     <div id="tool-launcher" aria-hidden="true"></div>
@@ -23720,24 +23766,25 @@
         function _buildOverlayMenu() {
             const menu = _overlayMenuEl();
             const pct = Math.round(overlayAlpha * 100);
-            let html = `<label class="ovm-alpha"><span>opacity</span><input type="range" min="5" max="95" step="5" value="${pct}" aria-label="Overlay opacity"><span class="ovm-value">${pct}%</span></label>`;
-            html += '<div class="ovm-sep"></div>';
-            html += `<button class="ovm-item" type="button" role="menuitemcheckbox" data-act="outline"><span>outlines only</span><span class="ovm-check">${_OVERLAY_CHECK_ICON}</span></button>`;
+            let html = `<div class="ovm-tools">`
+                + `<button class="ovm-tool" type="button" role="menuitemradio" data-act="fill" title="Filled masks" aria-label="Filled masks"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="currentColor"/></svg></button>`
+                + `<button class="ovm-tool" type="button" role="menuitemradio" data-act="outline" title="Outlines only" aria-label="Outlines only"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>`
+                + `</div><div class="ovm-sep"></div>`;
+            html += `<label class="ovm-alpha"><span>opacity</span><input type="range" min="5" max="95" step="5" value="${pct}" aria-label="Overlay opacity"><span class="ovm-value">${pct}%</span></label>`;
             if (_overlayJumpAvailable()) {
+                html += '<div class="ovm-sep"></div>';
                 html += `<button class="ovm-item" type="button" role="menuitemcheckbox" data-act="jump"><span>jump to mask on new case</span><span class="ovm-check">${_OVERLAY_CHECK_ICON}</span></button>`;
             }
             html += '<div class="ovm-sep"></div>';
             html += '<button class="ovm-item" type="button" role="menuitem" data-act="all"><span class="ovm-all-text"></span></button>';
-            html += '<button class="ovm-item" type="button" role="menuitem" data-act="collapse"><span>collapse list</span></button>';
             menu.innerHTML = html;
             const slider = menu.querySelector('input');
             slider.addEventListener('input', () => _setOverlayAlpha(slider.value / 100));
-            menu.querySelectorAll('.ovm-item').forEach(btn => btn.addEventListener('click', e => {
+            menu.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', e => {
                 const act = btn.dataset.act;
-                if (act === 'outline') _overlayPaletteToggleOutline(e);
+                if (act === 'fill' || act === 'outline') _overlayPaletteSetOutline(act === 'outline', e);
                 else if (act === 'jump') _overlayPaletteToggleJump(e);
                 else if (act === 'all') _overlayPaletteToggleAll(e);
-                else if (act === 'collapse') { _overlayPaletteSetCollapsed(true, e); return; }
                 _syncOverlayMenu();
             }));
             _syncOverlayMenu();
@@ -23751,7 +23798,10 @@
             if (slider && document.activeElement !== slider) slider.value = pct;
             const value = menu.querySelector('.ovm-value');
             if (value) value.textContent = `${pct}%`;
-            menu.querySelector('[data-act="outline"]')?.setAttribute('aria-checked', String(overlayOutlineOnly));
+            menu.querySelector('[data-act="fill"]')?.classList.toggle('on', !overlayOutlineOnly);
+            menu.querySelector('[data-act="outline"]')?.classList.toggle('on', !!overlayOutlineOnly);
+            menu.querySelector('[data-act="fill"]')?.setAttribute('aria-checked', String(!overlayOutlineOnly));
+            menu.querySelector('[data-act="outline"]')?.setAttribute('aria-checked', String(!!overlayOutlineOnly));
             menu.querySelector('[data-act="jump"]')?.setAttribute('aria-checked', String(overlayJumpToMask));
             const allText = menu.querySelector('.ovm-all-text');
             if (allText) allText.textContent = _visibleOverlayIndices().length ? 'hide all overlays' : 'show all overlays';
@@ -23759,23 +23809,28 @@
 
         function _reconcileOverlayMenu() {
             const menu = document.getElementById('overlay-palette-menu');
-            const btn = document.querySelector('#overlay-palette .overlay-palette-more');
+            const btn = document.getElementById('overlay-opts-btn');
+            const has = _overlaySids.length > 0;
+            if (!has) _overlayMenuOpen = false;
             const open = _overlayMenuOpen && !!btn;
             if (btn) {
-                btn.classList.toggle('open', open);
+                btn.classList.toggle('visible', has);
+                btn.setAttribute('aria-hidden', String(!has));
                 btn.setAttribute('aria-expanded', String(open));
+                if (!btn._wired) {
+                    btn._wired = true;
+                    btn.addEventListener('click', e => _toggleOverlayMenu(e));
+                }
             }
             if (!menu) return;
             menu.classList.toggle('visible', open);
             if (!open) return;
-            // Right-aligned under the button; flips above it near the bottom of the window.
+            // Above the button, right edges lined up (like the ROI shape menu).
             const r = btn.getBoundingClientRect();
             const w = menu.offsetWidth, h = menu.offsetHeight;
             const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w));
-            const below = r.bottom + 6;
-            const top = below + h > window.innerHeight - 8 ? Math.max(8, r.top - 6 - h) : below;
             menu.style.left = `${Math.round(left)}px`;
-            menu.style.top = `${Math.round(top)}px`;
+            menu.style.top = `${Math.round(Math.max(8, r.top - 8 - h))}px`;
         }
 
         function _toggleOverlayMenu(e) {
@@ -23794,7 +23849,13 @@
 
         document.addEventListener('pointerdown', e => {
             if (!_overlayMenuOpen) return;
-            if (e.target.closest('#overlay-palette-menu, #overlay-palette .overlay-palette-more')) return;
+            if (e.target.closest('#overlay-palette-menu, #overlay-opts-btn')) return;
+            _closeOverlayMenu();
+        }, true);
+        document.addEventListener('keydown', e => {
+            if (!_overlayMenuOpen || e.key !== 'Escape') return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
             _closeOverlayMenu();
         }, true);
 
@@ -24028,9 +24089,6 @@
                 html += '</div>';
             });
             html += '</div>';
-            html += '<div class="overlay-palette-foot">';
-            html += `<button class="overlay-palette-more${_overlayMenuOpen ? ' open' : ''}" type="button" onclick="_toggleOverlayMenu(event)" aria-label="Overlay options" aria-haspopup="menu" aria-expanded="${_overlayMenuOpen}">${_OVERLAY_MORE_ICON}</button>`;
-            html += '</div>';
             el.innerHTML = html;
             const rowEls = el.querySelectorAll('.overlay-palette-row');
             _overlayPaletteRows = rows.map((row, r) => ({ ...row, el: rowEls[r] }));
@@ -24149,62 +24207,105 @@
         // mid-transform then, so measuring them would put it in the wrong place.
         let _overlayPaletteGlideHold = false;
 
+        // The image box the legend sits in (client coords), or null for none:
+        // the hovered pane in side by side and qMRI rows, the big pane in ortho,
+        // the image itself in a single view (mosaics included).
+        function _overlayPaletteBox() {
+            let canvas = null, clip = null;
+            if (_overlayPaletteInPane()) {
+                canvas = _overlayPalettePaneCanvas(_overlayPalettePane());
+                if (!canvas) return null;
+                clip = canvas.closest('.compare-pane, .qv-pane');
+            } else if (multiViewActive) {
+                canvas = mvViews[0]?.canvas || null;
+                clip = mvViews[0]?.pane || null;
+            } else if (compareActive || compareQmriActive || compareMvActive || qmriActive) {
+                clip = _overlayPaletteAnchor();
+            } else {
+                canvas = document.getElementById('viewer');
+                clip = document.getElementById('canvas-viewport');
+            }
+            const rs = [canvas, clip].filter(Boolean).map(n => n.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+            if (!rs.length) return null;
+            const box = {
+                left: Math.max(...rs.map(r => r.left)), right: Math.min(...rs.map(r => r.right)),
+                top: Math.max(...rs.map(r => r.top)), bottom: Math.min(...rs.map(r => r.bottom)),
+            };
+            return box.right - box.left > 40 && box.bottom - box.top > 40 ? box : null;
+        }
+
         function _reconcileOverlayPaletteAnchor() {
             if (_overlayPaletteGlideHold) return;
             const el = document.getElementById('overlay-palette');
             const host = document.getElementById('viewer-row');
-            const anchor = _overlayPaletteAnchor();
-            if (!el || !host || !anchor) return;
+            if (!el || !host) return;
             if (el.parentElement !== host) host.appendChild(el);
+            const box = _overlayPaletteBox();
+            el.classList.add('in-pane');
+            el.classList.remove('docked');
+            if (!box) return;
+            // Inside the image, in its bottom-left corner.
             const hostRect = host.getBoundingClientRect();
-            // Side by side: small, in the bottom-left corner of the hovered pane's image.
-            const pane = _overlayPalettePane();
-            const canvas = _overlayPalettePaneCanvas(pane);
-            el.classList.toggle('in-pane', !!canvas);
-            if (canvas) {
-                const c = canvas.getBoundingClientRect();
-                const p = (canvas.closest('.compare-pane, .qv-pane') || canvas).getBoundingClientRect();
-                const left = Math.max(c.left, p.left), right = Math.min(c.right, p.right);
-                const top = Math.max(c.top, p.top), bottom = Math.min(c.bottom, p.bottom);
-                el.classList.remove('docked');
-                el.style.left = `${Math.round(left - hostRect.left + 8)}px`;
-                el.style.right = 'auto';
-                el.style.top = 'auto';
-                el.style.bottom = `${Math.max(0, Math.round(hostRect.bottom - bottom + 8))}px`;
-                el.style.maxWidth = `${Math.max(60, Math.round(right - left - 16))}px`;
-                el.style.maxHeight = `${Math.max(40, Math.round(bottom - top - 16))}px`;
-                return;
-            }
-            el.style.removeProperty('bottom');
-            const anchorRect = anchor.getBoundingClientRect();
-            // Sit flush against the right edge of the view, as tall as the view.
-            // Only when there is no room beside it (or the view is an ortho pane),
-            // sit in its top-right corner.
-            // Docked, the list may narrow (down to _OVP_DOCK_MIN_W) to fit the room beside the view.
-            const gap = 12;
-            const room = hostRect.right - anchorRect.right - gap * 2;
-            const inPane = anchor.classList.contains('mv-pane');
-            const docked = !inPane && (_overlayPaletteCollapsed ? room >= 26 : room >= _OVP_DOCK_MIN_W);
-            if (docked && !_overlayPaletteCollapsed) el.style.maxWidth = `${Math.min(_OVP_DOCK_W, Math.floor(room))}px`;
-            else el.style.removeProperty('max-width');
-            const top = Math.max(0, Math.round(anchorRect.top - hostRect.top + (docked ? 0 : 10)));
-            el.classList.toggle('docked', docked);
-            el.style.top = `${top}px`;
-            el.style.maxHeight = `${Math.max(80, Math.round(anchorRect.height - (docked ? 0 : 20)))}px`;
-            if (docked) {
-                el.style.left = `${Math.round(anchorRect.right - hostRect.left + gap)}px`;
-                el.style.right = 'auto';
-            } else {
-                el.style.right = `${Math.max(0, Math.round(hostRect.right - anchorRect.right + 10))}px`;
-                el.style.removeProperty('left');
-            }
+            el.style.left = `${Math.round(box.left - hostRect.left + 8)}px`;
+            el.style.right = 'auto';
+            el.style.top = 'auto';
+            el.style.bottom = `${Math.max(0, Math.round(hostRect.bottom - box.bottom + 8))}px`;
+            el.style.maxWidth = `${Math.max(60, Math.round(box.right - box.left - 16))}px`;
+            el.style.maxHeight = `${Math.max(40, Math.round(box.bottom - box.top - 16))}px`;
+        }
+
+        // ── Awake while scrolling ──
+        // The legend shows when the slice changes and fades out a moment after
+        // the last change; the mouse on it keeps it up.
+        const _OVP_AWAKE_MS = 1400;
+        let _overlayPaletteAwake = false;
+        let _overlayPaletteAwakeTimer = 0;
+        let _overlayPaletteOver = false;
+        let _overlayPaletteIdxSig = null;
+
+        function _overlayPaletteNoteSlice() {
+            if (!_overlaySids.length) return;
+            const sig = indices.join(',');
+            const prev = _overlayPaletteIdxSig;
+            _overlayPaletteIdxSig = sig;
+            // The first slice shown is not scrolling.
+            if (prev === null || prev === sig) return;
+            // The mask under a still pointer can change with the slice.
+            if (typeof _overlayHoverEvt !== 'undefined' && _overlayHoverEvt) _overlayHoverMove(_overlayHoverEvt);
+            _overlayPaletteWake();
+        }
+
+        function _overlayPaletteWake() {
+            clearTimeout(_overlayPaletteAwakeTimer);
+            const was = _overlayPaletteAwake;
+            _overlayPaletteAwake = true;
+            if (!was) _reconcileOverlayPalette();
+            _overlayPaletteAwakeTimer = setTimeout(_overlayPaletteSleep, _OVP_AWAKE_MS);
+        }
+
+        function _overlayPaletteSleep() {
+            clearTimeout(_overlayPaletteAwakeTimer);
+            if (_overlayPaletteOver) return;   // leaving it starts the clock again
+            _overlayPaletteAwake = false;
+            document.getElementById('overlay-palette')?.classList.add('dozing');
         }
 
         function _installOverlayPaletteHover() {
             const el = document.getElementById('overlay-palette');
             if (!el || el.dataset.hoverReady === '1') return;
             el.dataset.hoverReady = '1';
-            el.addEventListener('pointerleave', () => _overlayPaletteFocus(null));
+            el.addEventListener('pointerenter', () => {
+                if (el.classList.contains('dozing')) return;
+                _overlayPaletteOver = true;
+                clearTimeout(_overlayPaletteAwakeTimer);
+            });
+            el.addEventListener('pointerleave', () => {
+                _overlayPaletteFocus(null);
+                if (!_overlayPaletteOver) return;
+                _overlayPaletteOver = false;
+                clearTimeout(_overlayPaletteAwakeTimer);
+                _overlayPaletteAwakeTimer = setTimeout(_overlayPaletteSleep, _OVP_AWAKE_MS);
+            });
             // Zoom and mode switches resize the view without a UI reconcile;
             // keep the list glued to its edge.
             if (typeof ResizeObserver === 'undefined') return;
@@ -24220,8 +24321,7 @@
         function _reconcileOverlayPalette() {
             const el = document.getElementById('overlay-palette');
             if (!el) return;
-            const show = _overlaySids.length > 0 && !_overlayPaletteHidden
-                && (!_overlayPaletteInPane() || _overlayPalettePane() >= 0);
+            const show = _overlaySids.length > 0 && !_overlayPaletteHidden && !!_overlayPaletteBox();
             if (show) _renderOverlayPalette();
             if (show) _installOverlayPaletteHover();
             _reconcileOverlayPaletteAnchor();
@@ -24231,10 +24331,10 @@
                 });
             }
             el.classList.toggle('visible', show);
+            el.classList.toggle('dozing', !_overlayPaletteAwake);
             // The render above ran while still hidden, which skips the ticks.
             if (show) _syncOverlayPaletteSlice();
-            el.setAttribute('aria-hidden', show ? 'false' : 'true');
-            if (!show) _overlayMenuOpen = false;
+            el.setAttribute('aria-hidden', show && _overlayPaletteAwake ? 'false' : 'true');
             _reconcileOverlayMenu();
         }
 
@@ -25129,6 +25229,7 @@
         function renderInfo() {
             _ensureQmriActiveDimVisible();
             _reconcileCaseTitle();
+            _overlayPaletteNoteSlice();
             _syncOverlayPaletteSlice();
             const sizeOf = (i) => shape[i];
             const idxParts = indices.map((v, i) => {
@@ -32068,6 +32169,107 @@
             });
         }
         canvas.addEventListener('mousemove', _updateMainPixelInfo);
+
+        // ── Mask name under the pointer ──
+        // Single view and mosaics: each visible mask's value under the pointer is
+        // looked up in its plane (fetched once per slice), and the names of the
+        // masks there follow the pointer.
+        const _overlayPlaneCache = new Map();   // key -> { slice, w, h } | null while loading
+        let _overlayHoverEvt = null;
+
+        function _overlayPlane(ovSid, dX, dY, idx) {
+            const key = `${ovSid}|${dX}|${dY}|${idx.join(',')}`;
+            if (_overlayPlaneCache.has(key)) return _overlayPlaneCache.get(key);
+            _overlayPlaneCache.set(key, null);
+            if (_overlayPlaneCache.size > 160) _overlayPlaneCache.delete(_overlayPlaneCache.keys().next().value);
+            const q = `base_sid=${sid}&dim_x=${dX}&dim_y=${dY}&idx=${idx.join(',')}`;
+            proxyFetch(`/overlay_plane/${ovSid}?${q}`).then(async r => {
+                if (r.status !== 200) return;
+                const w = parseInt(r.headers.get('X-ArrayView-Width')) || 0;
+                const h = parseInt(r.headers.get('X-ArrayView-Height')) || 0;
+                const slice = new Float32Array(await r.arrayBuffer());
+                if (!w || !h || slice.length !== w * h) return;
+                _overlayPlaneCache.set(key, { slice, w, h });
+                if (_overlayHoverEvt) _overlayHoverMove(_overlayHoverEvt);
+            }).catch(() => {});
+            return null;
+        }
+
+        // Base-array position under the pointer on the main canvas: { idx, x, y } or null.
+        function _mainCanvasVoxel(e) {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height || !Array.isArray(shape)) return null;
+            const mx = (e.clientX - rect.left) * canvas.width / rect.width;
+            const my = (e.clientY - rect.top) * canvas.height / rect.height;
+            const W = shape[dim_x], H = shape[dim_y];
+            let idx = indices, fx, fy;
+            if (dim_z >= 0) {
+                const g = _mosaicGridInfo();
+                const cellW = g.tileW + g.GAP, cellH = g.tileH + g.GAP;
+                const col = Math.floor(mx / cellW), row = Math.floor(my / cellH);
+                const lx = mx - col * cellW, ly = my - row * cellH;
+                const k = row * g.cols + col;
+                if (k < 0 || k >= g.n || lx < 0 || ly < 0 || lx >= g.tileW || ly >= g.tileH) return null;
+                idx = _mosaicTileIndices(k);
+                if (idx.some((v, d) => v >= shape[d])) return null;
+                fx = lx / g.tileW; fy = ly / g.tileH;
+            } else {
+                fx = mx / canvas.width; fy = my / canvas.height;
+            }
+            let x = Math.floor(fx * W), y = Math.floor(fy * H);
+            if (flip_x) x = W - 1 - x;
+            if (flip_y) y = H - 1 - y;
+            if (!(x >= 0 && x < W && y >= 0 && y < H)) return null;
+            return { idx, x, y };
+        }
+
+        function _overlayHoverHide() {
+            _overlayHoverEvt = null;
+            document.getElementById('overlay-hover-name')?.classList.remove('visible');
+        }
+
+        function _overlayHoverMove(e) {
+            const tag = document.getElementById('overlay-hover-name');
+            if (!tag) return;
+            if (!_overlaySids.length || e.buttons || rgbMode || multiViewActive || compareActive
+                || qmriActive || compareQmriActive || compareMvActive || _overlayPaletteHidden) { _overlayHoverHide(); return; }
+            _overlayHoverEvt = { clientX: e.clientX, clientY: e.clientY, buttons: 0 };
+            const vox = _mainCanvasVoxel(e);
+            if (!vox) { tag.classList.remove('visible'); return; }
+            const hits = [];
+            _overlaySids.forEach((ovSid, i) => {
+                if (!_overlayActuallyVisible(i)) return;
+                const plane = _overlayPlane(ovSid, dim_x, dim_y, vox.idx);
+                if (!plane || vox.x >= plane.w || vox.y >= plane.h) return;
+                const v = plane.slice[vox.y * plane.w + vox.x];
+                if (!(v > 0)) return;
+                const base = _overlayLabels[i] || `overlay ${i + 1}`;
+                const labels = _overlayLabelValues[i] || [];
+                if (labels.length > 1) {
+                    const label = Math.round(v);
+                    if (!_overlayLabelShown(i, label)) return;
+                    const rgb = LABEL_COLORS[(label - 1) % LABEL_COLORS.length];
+                    hits.push({ name: `${base} · ${label}`, color: `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})` });
+                } else {
+                    hits.push({ name: base, color: `#${_overlayColors[i]}` });
+                }
+            });
+            if (!hits.length) { tag.classList.remove('visible'); return; }
+            const sig = hits.map(h => h.name).join('\n');
+            if (tag.dataset.sig !== sig) {
+                tag.dataset.sig = sig;
+                tag.innerHTML = hits.map(h => `<span class="ohn-row"><span class="ohn-dot" style="--ovp-c:${h.color}"></span><span>${_roiHtmlEscape(h.name)}</span></span>`).join('');
+            }
+            tag.classList.add('visible');
+            const w = tag.offsetWidth, h = tag.offsetHeight;
+            let x = e.clientX + 14, y = e.clientY + 14;
+            if (x + w > window.innerWidth - 6) x = e.clientX - 10 - w;
+            if (y + h > window.innerHeight - 6) y = e.clientY - 10 - h;
+            tag.style.left = `${Math.round(x)}px`;
+            tag.style.top = `${Math.round(y)}px`;
+        }
+        canvas.addEventListener('mousemove', _overlayHoverMove);
+        canvas.addEventListener('mouseleave', _overlayHoverHide);
         // Hover-info quick-measure: collect points while dragging and show a
         // live preview outline (same border treatment as the real ROI tool,
         // via _drawAllRois, but tagged _infoQuick so it never touches _rois[]).

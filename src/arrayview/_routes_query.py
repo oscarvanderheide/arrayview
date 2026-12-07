@@ -7,7 +7,12 @@ import numpy as np
 from fastapi import Depends, HTTPException, Request, Response
 
 from arrayview._analysis import _build_metadata
-from arrayview._render import _overlay_base_axes, render_rgb_rgba, render_rgba
+from arrayview._render import (
+    _extract_overlay_mask,
+    _overlay_base_axes,
+    render_rgb_rgba,
+    render_rgba,
+)
 from arrayview._session import SESSIONS, wait_for_session_ready
 import arrayview._session as _session_mod
 
@@ -395,6 +400,48 @@ def register_query_routes(app, *, get_session_or_404, pil_image, pil_imageops) -
         if not (0 <= axis < len(base_shape)) or axis in (dim_x, dim_y):
             raise HTTPException(status_code=400, detail="bad axis")
         return _overlay_slice_counts(session, base_shape, dim_x, dim_y, axis, idx_list)
+
+    @app.get("/overlay_plane/{sid}")
+    def get_overlay_plane(
+        sid: str,
+        base_sid: str,
+        dim_x: int,
+        dim_y: int,
+        idx: str = "",
+        session=Depends(get_session_or_404),
+    ):
+        """Raw overlay values on the base view's current plane (float32, H x W).
+
+        The viewer looks the value under the pointer up in this to name the
+        mask being hovered. 204 when the overlay has no such plane.
+        """
+        base = SESSIONS.get(str(base_sid))
+        if base is None:
+            raise HTTPException(status_code=404, detail="base session not found")
+        base_shape = tuple(int(n) for n in base.shape)
+        try:
+            idx_list = [int(v) for v in idx.split(",")] if idx else []
+        except ValueError:
+            raise HTTPException(status_code=400, detail="bad idx")
+        idx_list = (idx_list + [0] * len(base_shape))[: len(base_shape)]
+        if not (0 <= dim_x < len(base_shape) and 0 <= dim_y < len(base_shape)):
+            raise HTTPException(status_code=400, detail="bad dims")
+        expected = (base_shape[dim_y], base_shape[dim_x])
+        plane = _extract_overlay_mask(
+            sid, dim_x, dim_y, tuple(idx_list), expected, base_shape
+        )
+        if plane is None:
+            return Response(status_code=204)
+        plane = np.ascontiguousarray(plane, dtype=np.float32)
+        return Response(
+            content=plane.tobytes(),
+            media_type="application/octet-stream",
+            headers={
+                "X-ArrayView-Width": str(plane.shape[1]),
+                "X-ArrayView-Height": str(plane.shape[0]),
+                "Cache-Control": "no-cache",
+            },
+        )
 
     @app.get("/info/{sid}")
     def get_info(
