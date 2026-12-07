@@ -23886,8 +23886,6 @@
                 html += '<div class="ovm-sep"></div>';
                 html += `<button class="ovm-item" type="button" role="menuitemcheckbox" data-act="jump"><span class="ovm-text"><span>Open each case at the mask</span><span class="ovm-hint">on its largest slice</span></span><span class="ovm-switch" aria-hidden="true"></span></button>`;
             }
-            html += '<div class="ovm-sep"></div>';
-            html += '<button class="ovm-item" type="button" role="menuitem" data-act="all"><span class="ovm-all-text"></span></button>';
             menu.innerHTML = html;
             const slider = menu.querySelector('input');
             slider.addEventListener('input', () => _setOverlayAlpha(slider.value / 100));
@@ -23895,7 +23893,6 @@
                 const act = btn.dataset.act;
                 if (act === 'fill' || act === 'outline') _overlayPaletteSetOutline(act === 'outline', e);
                 else if (act === 'jump') _overlayPaletteToggleJump(e);
-                else if (act === 'all') _overlayPaletteToggleAll(e);
                 _syncOverlayMenu();
             }));
             _syncOverlayMenu();
@@ -23914,8 +23911,6 @@
             menu.querySelector('[data-act="fill"]')?.setAttribute('aria-checked', String(!overlayOutlineOnly));
             menu.querySelector('[data-act="outline"]')?.setAttribute('aria-checked', String(!!overlayOutlineOnly));
             menu.querySelector('[data-act="jump"]')?.setAttribute('aria-checked', String(overlayJumpToMask));
-            const allText = menu.querySelector('.ovm-all-text');
-            if (allText) allText.textContent = _visibleOverlayIndices().length ? 'Hide all masks' : 'Show all masks';
         }
 
         function _reconcileOverlayMenu() {
@@ -24549,25 +24544,6 @@
             updateView();
         }
         window._overlayPaletteFocus = _overlayPaletteFocus;
-
-        function _overlayPaletteToggleAll(e) {
-            if (e) {
-                e.preventDefault();
-                e.stopPropagation();
-            }
-            const anyVisible = _visibleOverlayIndices().length > 0;
-            _overlayVisible = _overlaySids.map(() => !anyVisible);
-            _overlayVisibility = !anyVisible ? 'all' : 'none';
-            _overlayFocusIdx = null;
-            _overlayFocusLabel = null;
-            _overlayPaletteHidden = false;
-            _reconcileOverlayPalette();
-            if (typeof renderIsland === 'function') renderIsland();
-            updateView();
-            showStatus(`overlays: ${anyVisible ? 'off' : 'all'}`);
-            saveState();
-        }
-        window._overlayPaletteToggleAll = _overlayPaletteToggleAll;
 
         function _overlayPaletteSetOutline(outline, e) {
             if (e) {
