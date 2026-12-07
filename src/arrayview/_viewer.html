@@ -34586,6 +34586,7 @@
                         drawVectorOverlay(); renderInfo(); saveState();
                     } else if (multiViewActive) {
                         if (mvDims.includes(activeDim)) {
+                            if (e && e.repeat) return;  // held key: flip once, not on every repeat
                             flipDims[activeDim] = !flipDims[activeDim];
                             renderInfo();
                             _mvRenderAllWithRois();
@@ -34600,10 +34601,9 @@
                             updateView();
                             saveState();
                         }
-                    } else if (activeDim === dim_x) {
-                        _reverseAxisDir('x');
-                    } else if (activeDim === dim_y) {
-                        _reverseAxisDir('y');
+                    } else if (activeDim === dim_x || activeDim === dim_y) {
+                        if (e && e.repeat) return;  // held key: flip once, not on every repeat
+                        _reverseAxisDir(activeDim === dim_x ? 'x' : 'y');
                     } else {
                         lastDirection = 1;
                         const nextIndex = Math.min(shape[activeDim] - 1, indices[activeDim] + 1);
@@ -34630,6 +34630,7 @@
                         drawVectorOverlay(); renderInfo(); saveState();
                     } else if (multiViewActive) {
                         if (mvDims.includes(activeDim)) {
+                            if (e && e.repeat) return;  // held key: flip once, not on every repeat
                             flipDims[activeDim] = !flipDims[activeDim];
                             renderInfo();
                             _mvRenderAllWithRois();
@@ -34644,10 +34645,9 @@
                             updateView();
                             saveState();
                         }
-                    } else if (activeDim === dim_x) {
-                        _reverseAxisDir('x');
-                    } else if (activeDim === dim_y) {
-                        _reverseAxisDir('y');
+                    } else if (activeDim === dim_x || activeDim === dim_y) {
+                        if (e && e.repeat) return;  // held key: flip once, not on every repeat
+                        _reverseAxisDir(activeDim === dim_x ? 'x' : 'y');
                     } else {
                         lastDirection = -1;
                         const nextIndex = Math.max(0, indices[activeDim] - 1);
