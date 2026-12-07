@@ -1651,18 +1651,11 @@
             transition: opacity 160ms ease;
         }
         #overlay-palette:hover { opacity: 1; }
-        /* At rest the rows read as names; while scrolling each name gives way
-           to where that mask sits along the scrolled axis. */
-        #overlay-palette .ovp-slot { display: grid; align-items: center; min-width: 0; }
-        #overlay-palette .ovp-slot > * { grid-area: 1 / 1; }
-        #overlay-palette .overlay-palette-name { transition: opacity 160ms ease; }
-        #overlay-palette .overlay-palette-strips {
-            display: flex; gap: 4px; align-items: center;
-            opacity: 0; pointer-events: none;
-            transition: opacity 160ms ease;
-        }
-        #overlay-palette.scrolling .overlay-palette-name { opacity: 0; transition-duration: 90ms; }
-        #overlay-palette.scrolling .overlay-palette-strips { opacity: 1; pointer-events: auto; transition-duration: 90ms; }
+        /* Each name sits over a hairline of where that mask lies along the
+           scrolled axis; the swatch lifts to stay level with the name. */
+        #overlay-palette .ovp-slot { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        #overlay-palette .overlay-palette-strips { display: flex; gap: 4px; }
+        #overlay-palette .overlay-palette-swatch { margin-bottom: 6px; }
         #overlay-palette .ovp-name-edit {
             width: 100%; min-width: 10ch; box-sizing: border-box;
             margin: 0; padding: 0 2px;
@@ -1670,10 +1663,6 @@
             outline: 1px solid var(--text);
             background: var(--surface-2); color: var(--text);
             font: inherit;
-        }
-        @media (prefers-reduced-motion: reduce) {
-            #overlay-palette .overlay-palette-name,
-            #overlay-palette .overlay-palette-strips { transition: none; }
         }
         #overlay-palette.visible { display: flex; flex-direction: column; }
         /* Docked beside the view it reads as the image's legend: no card, rows
@@ -1720,10 +1709,10 @@
         /* Footer: just the options button, bottom-right. */
         /* Side by side: small, in the hovered pane's corner; no options button. */
         #overlay-palette.in-pane:not(.collapsed) { font-size: 10px; padding: 2px 2px 3px; border-radius: var(--radius); }
-        #overlay-palette.in-pane .overlay-palette-row { grid-template-columns: 7px minmax(0, auto); gap: 6px; height: 18px; padding: 0 4px; }
-        #overlay-palette.in-pane .overlay-palette-swatch { width: 7px; height: 7px; }
+        #overlay-palette.in-pane .overlay-palette-row { grid-template-columns: 7px minmax(0, auto); gap: 6px; height: 22px; padding: 0 4px; }
+        #overlay-palette.in-pane .overlay-palette-swatch { width: 7px; height: 7px; margin-bottom: 5px; }
         #overlay-palette.in-pane .overlay-palette-name { max-width: 24ch; }
-        #overlay-palette.in-pane .overlay-palette-strip { width: 44px; height: 8px; }
+        #overlay-palette.in-pane .overlay-palette-strip { min-width: 32px; height: 3px; }
         #overlay-palette.in-pane .overlay-palette-foot { display: none; }
         .overlay-palette-foot {
             flex: none;
@@ -1845,7 +1834,7 @@
             grid-template-columns: 8px minmax(0, auto);
             align-items: center;
             gap: 8px;
-            height: 22px;
+            height: 26px;
             padding: 0 6px;
             border-radius: 6px;
             cursor: pointer;
@@ -1871,12 +1860,19 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
+        /* A hairline to look at, a taller band to click: the padding widens
+           the hit area without taking room from the row. */
         .overlay-palette-strip {
-            width: 56px;
-            height: 10px;
+            flex: 1 1 0;
+            min-width: 40px;
+            height: 4px;
+            padding: 3px 0 4px;
+            margin: -3px 0 -4px;
             overflow: visible;
             cursor: pointer;
             background: linear-gradient(var(--border), var(--border)) bottom / 100% 1px no-repeat;
+            background-origin: content-box;
+            background-clip: content-box;
         }
         .overlay-palette-strip.empty { visibility: hidden; }
         .overlay-palette-strip-fill { fill: var(--ovp-c); opacity: 0.6; transition: opacity 120ms ease; }
@@ -24190,7 +24186,7 @@
                 html += `<span class="overlay-palette-swatch" style="--ovp-c:${row.color}"></span>`;
                 html += `<span class="ovp-slot"><span class="overlay-palette-name">${_roiHtmlEscape(row.name)}</span><span class="overlay-palette-strips">`;
                 planes.forEach((plane, k) => {
-                    html += `<svg class="overlay-palette-strip" viewBox="0 0 ${_OVP_STRIP_W} ${_OVP_STRIP_H}" preserveAspectRatio="none" style="--ovp-c:${row.color || 'var(--text)'}" onpointerdown="_overlayPaletteStripDown(event, ${r}, ${k})" onclick="event.stopPropagation()"><path class="overlay-palette-strip-fill" d=""></path><line class="overlay-palette-tick" x1="0" x2="0" y1="0" y2="${_OVP_STRIP_H}"></line></svg>`;
+                    html += `<svg class="overlay-palette-strip" viewBox="0 0 ${_OVP_STRIP_W} ${_OVP_STRIP_H}" preserveAspectRatio="none" style="--ovp-c:${row.color || 'var(--text)'}" onpointerdown="_overlayPaletteStripDown(event, ${r}, ${k})" onclick="event.stopPropagation()"><path class="overlay-palette-strip-fill" d=""></path><line class="overlay-palette-tick" x1="0" x2="0" y1="${-_OVP_STRIP_H / 2}" y2="${_OVP_STRIP_H * 1.5}"></line></svg>`;
                 });
                 html += '</span></span></div>';
             });
