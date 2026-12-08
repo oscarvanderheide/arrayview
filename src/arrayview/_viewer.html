@@ -1664,11 +1664,6 @@
         #overlay-palette .ovp-title { color: var(--text); font-size: 11px; letter-spacing: 0.03em; }
         #overlay-palette button.ovp-close { margin-left: auto; margin-right: -2px; width: 22px; height: 22px; padding: 0; border-radius: 7px; }
         #overlay-palette button.ovp-close svg { width: 13px; height: 13px; }
-        /* Footer: just the hide/show-all eye. */
-        #overlay-palette .overlay-palette-foot { justify-content: flex-start; padding: 2px 0 0 2px; margin: 0; }
-        #overlay-palette button.ovp-action { width: 22px; height: 22px; padding: 0; border-radius: 7px; color: color-mix(in srgb, var(--text) 62%, var(--muted)); }
-        #overlay-palette button.ovp-action:hover { color: var(--text); }
-        #overlay-palette button.ovp-action svg { width: 14px; height: 14px; }
         /* Each name sits over a hairline of where that mask lies along the
            scrolled axis; the swatch lifts to stay level with the name. */
         #overlay-palette .ovp-slot { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -1762,14 +1757,15 @@
             width: 22px; height: 22px; padding: 0;
             display: none; align-items: center; justify-content: center;
             border: 0; border-radius: 6px; background: transparent;
-            color: var(--muted); cursor: pointer;
+            color: var(--active-dim); cursor: pointer;
             transition: color 0.12s, background 0.12s;
         }
         #overlay-opts-btn.visible { display: flex; }
+        #overlay-opts-btn.minimized, #roi-shape-btn.minimized { color: var(--muted); }
         body:has(#qmri-hint.visible) #overlay-opts-btn,
         body:has(#roi-shape-btn.visible) #overlay-opts-btn { right: 76px; }
         body:has(#qmri-hint.visible):has(#roi-shape-btn.visible) #overlay-opts-btn { right: 106px; }
-        #overlay-opts-btn:hover, #overlay-opts-btn[aria-expanded="true"] { color: var(--text); background: var(--surface-2); }
+        #overlay-opts-btn:hover, #overlay-opts-btn[aria-expanded="true"] { background: var(--surface-2); }
         #overlay-opts-btn:focus-visible { outline: 1px solid var(--text); outline-offset: 1px; }
         #overlay-opts-btn svg { width: 16px; height: 16px; display: block; }
         /* Mask name next to the pointer while it is over a mask. */
@@ -21464,16 +21460,24 @@
             btn.setAttribute('aria-expanded', String(!!(visible && _roiMenuOpen && _roiMenuAnchor === 'button')));
             if (!visible) return;
             const label = _roiShapeLabel(_roiShape);
-            btn.setAttribute('aria-label', `ROI shape: ${label}`);
-            btn.title = `Drawing: ${label} · click or hold ${_ALT_KEY_NAME} to change`;
+            const minimized = _roiHudMinimized();
+            btn.classList.toggle('minimized', minimized);
+            btn.setAttribute('aria-label', minimized ? 'Show ROI panel' : `ROI shape: ${label}`);
+            btn.title = minimized ? 'Show ROI panel' : `Drawing: ${label} · click or hold ${_ALT_KEY_NAME} to change`;
             if (btn._shape !== _roiShape) { btn._shape = _roiShape; btn.innerHTML = _ROI_SHAPE_ICONS[_roiShape]; }
             if (!btn._wired) {
                 btn._wired = true;
                 btn.addEventListener('click', e => {
                     e.stopPropagation();
+                    // A minimized ROI panel comes back first; the next click opens the shapes.
+                    if (_roiHudMinimized()) { _roiCloseMenu(); _roiSetHudOpen(true); return; }
                     if (_roiMenuOpen) _roiCloseMenu(); else _roiOpenMenu('button', true);
                 });
             }
+        }
+        // ROIs exist but their panel was put away.
+        function _roiHudMinimized() {
+            return _roiToolsAvailable() && _roiVisible && _rois.length > 0 && !_roiHudOpen;
         }
         function _roiSetHudOpen(open) {
             _roiHudOpen = !!open;
@@ -21716,7 +21720,7 @@
                 + '<svg class="roi-hud-grip" viewBox="0 0 6 10" aria-hidden="true"><circle cx="1" cy="1" r="1"/><circle cx="5" cy="1" r="1"/><circle cx="1" cy="5" r="1"/><circle cx="5" cy="5" r="1"/><circle cx="1" cy="9" r="1"/><circle cx="5" cy="9" r="1"/></svg>'
                 + '<span class="roi-hud-title">ROIs</span>'
                 + (across ? `<span class="roi-hud-across">${across}</span>` : '')
-                + '<button type="button" class="roi-hud-close" aria-label="Close numbers panel" title="Close (Esc) · drawing another ROI brings it back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></div>';
+                + '<button type="button" class="roi-hud-close" aria-label="Minimize ROI panel" title="Minimize (Esc) · the shape button, bottom right, brings it back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 8h7"/></svg></button></div>';
             html += '<div class="roi-hud-body">';
             html += `<table aria-label="ROI mean and standard deviation"><thead><tr><th scope="col"><span class="roi-hud-sr">ROI</span></th><th scope="col"><span class="roi-hud-measures"><span>mean</span><span class="roi-hud-pm">±</span><span>std</span></span></th><th scope="col" class="roi-hud-act"><span class="roi-hud-sr">actions</span></th></tr></thead><tbody>`;
             const measures = (stats, k = 0) => `<span class="roi-hud-measures"><span class="roi-hud-mean">${stats ? fmtMean[k](stats.mean) : '…'}</span><span class="roi-hud-pm">${stats ? '±' : ''}</span><span class="roi-hud-std">${stats ? fmtStd[k](stats.std) : ''}</span></span>`;
@@ -23923,6 +23927,7 @@
                 btn.classList.toggle('visible', has);
                 btn.setAttribute('aria-hidden', String(!has));
                 btn.setAttribute('aria-expanded', String(open));
+                btn.classList.toggle('minimized', _overlayPaletteHidden);
                 const label = _overlayPaletteHidden ? 'Show mask list' : 'Overlay options';
                 btn.title = label;
                 btn.setAttribute('aria-label', label);
@@ -24176,7 +24181,7 @@
             let html = '<div class="ovp-head" title="Drag to move">'
                 + '<svg class="ovp-grip" viewBox="0 0 6 10" aria-hidden="true"><circle cx="1" cy="1" r="1"/><circle cx="5" cy="1" r="1"/><circle cx="1" cy="5" r="1"/><circle cx="5" cy="5" r="1"/><circle cx="1" cy="9" r="1"/><circle cx="5" cy="9" r="1"/></svg>'
                 + '<span class="ovp-title">Masks</span>'
-                + '<button type="button" class="ovp-close" onclick="_overlayPaletteClose(event)" aria-label="Hide mask list" title="Hide (Esc) · the layers button, bottom right, brings it back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></div>';
+                + '<button type="button" class="ovp-close" onclick="_overlayPaletteClose(event)" aria-label="Minimize mask list" title="Minimize (Esc) · the layers button, bottom right, brings it back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 8h7"/></svg></button></div>';
             const focusActive = _overlayFocusIdx !== null && _overlayActuallyVisible(_overlayFocusIdx);
             html += '<div class="overlay-palette-rows">';
             rows.forEach((row, r) => {
@@ -24199,11 +24204,6 @@
                 html += '</span></span></div>';
             });
             html += '</div>';
-            const anyShown = rows.some(row => _overlayLabelShown(row.i, row.label));
-            const eye = anyShown
-                ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><path d="M2.5 13.5l11-11"/></svg>'
-                : '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>';
-            html += `<div class="overlay-palette-foot"><button type="button" class="ovp-action" onclick="_overlayPaletteShowAll(${anyShown ? 'false' : 'true'}, event)" title="${anyShown ? 'Hide' : 'Show'} all masks" aria-label="${anyShown ? 'Hide' : 'Show'} all masks">${eye}</button></div>`;
             el.innerHTML = html;
             _wireOverlayPaletteDrag(el);
             const rowEls = el.querySelectorAll('.overlay-palette-row');
@@ -24406,31 +24406,6 @@
             _reconcileOverlayPalette();
         }
         window._overlayPaletteClose = _overlayPaletteClose;
-
-        // Footer button: every mask off, or back on. Hiding keeps each mask's
-        // own on/off so showing again restores it; if that leaves nothing on
-        // (every mask was switched off one by one), switch them all on.
-        function _overlayPaletteShowAll(show, e) {
-            if (e) { e.preventDefault(); e.stopPropagation(); }
-            if (!show) {
-                _overlayVisibility = 'none';
-                _overlayFocusIdx = null;
-                _overlayFocusLabel = null;
-            } else {
-                _overlayVisibility = 'all';
-                const anyOn = _overlaySids.some((_, i) => _overlayActuallyVisible(i)
-                    && (!_overlayHiddenLabels[i]?.size || (_overlayLabelValues[i] || []).some(v => !_overlayHiddenLabels[i].has(v))));
-                if (!anyOn) {
-                    _overlayVisible.fill(true);
-                    _overlayHiddenLabels.forEach(h => h?.clear?.());
-                }
-            }
-            updateView();
-            _renderOverlayPalette();
-            if (typeof renderIsland === 'function') renderIsland();
-            saveState();
-        }
-        window._overlayPaletteShowAll = _overlayPaletteShowAll;
 
         function _reconcileOverlayPaletteAnchor() {
             if (_overlayPaletteGlideHold) return;
