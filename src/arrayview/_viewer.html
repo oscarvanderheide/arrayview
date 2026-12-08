@@ -25212,11 +25212,30 @@
                 // slice. A rough picture of the picks, not a precise read.
                 const sel = _mosaicSel(activeDim);
                 const size = Math.max(1, sel.N - 1);
+                // Even spacing: the same whole number of device pixels between
+                // every tick (proportional rounding gives uneven gaps at ~1px
+                // spacing), the marker itself on a device pixel so nothing blurs.
+                // Dense ticks are one device pixel wide.
+                const dpr = window.devicePixelRatio || 1;
+                const dev = Math.floor(w * dpr);
+                const twd = (sel.step / size) * w >= 3 ? Math.round(dpr) : 1;
+                let x0 = Math.round((sel.at(0) / size) * (dev - twd));
+                const exact = sel.last > 0 ? (sel.step / size) * (dev - twd) : 0;
+                let g = Math.max(twd + 1, Math.round(exact));
+                if (x0 + sel.last * g > dev - twd) g = Math.max(twd + 1, Math.floor(exact));
+                if (x0 + sel.last * g > dev - twd) x0 = Math.max(0, dev - twd - sel.last * g);
                 const ticks = [];
-                for (let k = 0; k <= sel.last; k++) {
-                    ticks.push(`linear-gradient(${fill},${fill}) ${Math.round((sel.at(k) / size) * Math.max(0, w - 1))}px 0/1px 3px no-repeat`);
+                if (x0 + sel.last * g > dev - twd) {
+                    // No room for a gap between ticks (low-dpi screen): one
+                    // solid stretch from the first shown slice to the last.
+                    const a = Math.round((sel.at(0) / size) * (dev - twd));
+                    const b = Math.round((sel.at(sel.last) / size) * (dev - twd)) + twd;
+                    ticks.push(`linear-gradient(${fill},${fill}) ${a / dpr}px 0/${(b - a) / dpr}px 3px no-repeat`);
+                } else for (let k = 0; k <= sel.last; k++) {
+                    ticks.push(`linear-gradient(${fill},${fill}) ${(x0 + k * g) / dpr}px 0/${twd / dpr}px 3px no-repeat`);
                 }
-                marker.style.transform = `translate3d(${rect.x}px, ${rect.y - 1}px, 0)`;
+                const snap = v => Math.round(v * dpr) / dpr;
+                marker.style.transform = `translate3d(${snap(rect.x)}px, ${snap(rect.y - 1)}px, 0)`;
                 marker.style.height = '3px';
                 marker.style.width = `${w}px`;
                 marker.style.background = `${ticks.join(',')},linear-gradient(${track},${track}) 0 1px/100% 1px no-repeat`;
