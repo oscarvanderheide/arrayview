@@ -25207,6 +25207,19 @@
                 marker.style.height = '3px';
                 marker.style.width = `${w}px`;
                 marker.style.background = `${ticks.join(',')},linear-gradient(${track},${track}) 0 1px/100% 1px no-repeat`;
+            } else if (dim_z >= 0 && _isMosaicDim(activeDim) && _mosaicSel(activeDim).thinned) {
+                // Thinned mosaic: a plain track with one 1x3px tick per shown
+                // slice. A rough picture of the picks, not a precise read.
+                const sel = _mosaicSel(activeDim);
+                const size = Math.max(1, sel.N - 1);
+                const ticks = [];
+                for (let k = 0; k <= sel.last; k++) {
+                    ticks.push(`linear-gradient(${fill},${fill}) ${Math.round((sel.at(k) / size) * Math.max(0, w - 1))}px 0/1px 3px no-repeat`);
+                }
+                marker.style.transform = `translate3d(${rect.x}px, ${rect.y - 1}px, 0)`;
+                marker.style.height = '3px';
+                marker.style.width = `${w}px`;
+                marker.style.background = `${ticks.join(',')},linear-gradient(${track},${track}) 0 1px/100% 1px no-repeat`;
             } else {
                 // A 2px rail, filled up to the index; while the dim is being
                 // dragged, a 2x6px tick there (same look as the expanded bar's
