@@ -28035,6 +28035,9 @@
         let playFps = 30; // playback speed; adjustable with < / > while playing
         let _userPlayFps = null; // speed picked with < / >; kept across stop/start
         let _playRafId = null;
+        // True when the movie plays "whatever is the slice dim": turning the view
+        // (x / y / v / plane changes) then moves the movie to the new slice dim.
+        let _playFollowsSlice = false;
         // Brief flash over the image on play / pause / speed change.
         // kind: 'play' | 'pause' | 'faster' | 'slower'; null = hidden.
         let _playbackFlash = null;
@@ -28091,7 +28094,7 @@
         function stopPlay() {
             if (_playRafId) { cancelAnimationFrame(_playRafId); _playRafId = null; }
             if (playInterval) { clearTimeout(playInterval); playInterval = null; }
-            isPlaying = false; playingVfieldT = false; playingDim = -1;
+            isPlaying = false; playingVfieldT = false; playingDim = -1; _playFollowsSlice = false;
             setStatus('');
             renderInfo();
         }
@@ -28103,6 +28106,11 @@
                 _playRafId = null;
                 if (!isPlaying) return;
                 if (ts - playLastFrameTime >= targetMs) {
+                    if (_playFollowsSlice && playingDim !== current_slice_dim
+                        && current_slice_dim >= 0 && current_slice_dim < shape.length) {
+                        playingDim = current_slice_dim;
+                        renderInfo();
+                    }
                     const steps = Math.max(1, Math.floor((ts - playLastFrameTime) / targetMs));
                     playLastFrameTime = ts - ((ts - playLastFrameTime) % targetMs);
                     indices[playingDim] = (indices[playingDim] + steps) % shape[playingDim];
@@ -28148,6 +28156,7 @@
                 const arrays = c >= 0 && a === c && Array.isArray(caseNames) && caseNames.length === Number(shape[c])
                     && !_isMosaicDim(a) && !(detachedDimMode && detachedDim === a) && Number(shape[a]) > 1;
                 playingDim = arrays ? a : current_slice_dim;
+                _playFollowsSlice = !arrays;
                 const sz = shape[playingDim];
                 playFps = _userPlayFps ?? _initialPlaybackFps(sz);
                 playLastFrameTime = performance.now();
