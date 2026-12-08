@@ -1637,20 +1637,46 @@
             /* As wide as the longest label name needs; long names ellipsize. */
             width: max-content;
             max-width: min(240px, calc(100% - 20px));
-            background: var(--surface);
+            /* Same card as the ROI numbers panel: see-through, header to drag. */
+            background: color-mix(in srgb, var(--surface) 72%, transparent);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
             border: 1px solid var(--border);
             border-radius: var(--radius-lg);
             color: var(--text);
             font-family: 'SF Mono', ui-monospace, 'Cascadia Code', 'JetBrains Mono', monospace;
             font-size: 11px;
             font-variant-numeric: tabular-nums;
-            padding: 3px 4px 5px;
-            opacity: 0.9;
+            padding: 4px;
             backdrop-filter: var(--blur);
             -webkit-backdrop-filter: var(--blur);
-            transition: opacity 160ms ease;
         }
-        #overlay-palette:hover { opacity: 1; }
+        #overlay-palette .ovp-head {
+            display: flex; align-items: center; gap: 7px; flex: none;
+            height: 26px; padding: 0 2px 0 7px; margin: -1px -1px 4px;
+            border-radius: 10px;
+            cursor: grab; user-select: none; touch-action: none;
+            transition: background-color 140ms ease;
+        }
+        #overlay-palette .ovp-head:hover { background: color-mix(in srgb, var(--surface-2) 75%, transparent); }
+        #overlay-palette.dragging .ovp-head { cursor: grabbing; background: var(--surface-2); }
+        #overlay-palette .ovp-grip { width: 6px; height: 10px; flex: none; fill: var(--muted); transition: fill 140ms ease; }
+        #overlay-palette .ovp-head:hover .ovp-grip { fill: var(--text); }
+        #overlay-palette .ovp-title { color: var(--text); font-size: 11px; letter-spacing: 0.03em; }
+        #overlay-palette button.ovp-close { margin-left: auto; margin-right: -2px; width: 22px; height: 22px; padding: 0; border-radius: 7px; }
+        #overlay-palette button.ovp-close svg { width: 13px; height: 13px; }
+        /* Footer: one recessed track, like the ROI panel's export row. */
+        #overlay-palette .overlay-palette-foot { padding: 6px 0 0; margin: 0; }
+        #overlay-palette .ovp-actions {
+            display: grid; grid-template-columns: 1fr; gap: 2px; padding: 2px; width: 100%;
+            border: 1px solid var(--border-subtle); border-radius: 10px;
+            background: color-mix(in srgb, var(--bg) 55%, transparent);
+        }
+        #overlay-palette button.ovp-action {
+            display: flex; align-items: center; justify-content: center;
+            height: 22px; gap: 5px; padding: 0 6px; border-radius: 8px;
+            font-size: 10px; letter-spacing: 0.02em; color: color-mix(in srgb, var(--text) 62%, var(--muted));
+        }
+        #overlay-palette button.ovp-action:hover { color: var(--text); }
         /* Each name sits over a hairline of where that mask lies along the
            scrolled axis; the swatch lifts to stay level with the name. */
         #overlay-palette .ovp-slot { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -1708,12 +1734,11 @@
         #overlay-palette .overlay-palette-restore .overlay-palette-swatch.off { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
         /* Footer: just the options button, bottom-right. */
         /* Side by side: small, in the hovered pane's corner; no options button. */
-        #overlay-palette.in-pane:not(.collapsed) { font-size: 10px; padding: 2px 2px 3px; border-radius: var(--radius); }
+        #overlay-palette.in-pane .overlay-palette-rows { font-size: 10px; }
         #overlay-palette.in-pane .overlay-palette-row { grid-template-columns: 7px minmax(0, auto); gap: 6px; height: 24px; padding: 0 4px; }
         #overlay-palette.in-pane .overlay-palette-swatch { width: 7px; height: 7px; margin-bottom: 7px; }
         #overlay-palette.in-pane .overlay-palette-name { max-width: 24ch; }
         #overlay-palette.in-pane .overlay-palette-strip { width: 32px; height: 5px; }
-        #overlay-palette.in-pane .overlay-palette-foot { display: none; }
         .overlay-palette-foot {
             flex: none;
             display: flex; justify-content: flex-end;
@@ -1836,7 +1861,7 @@
             gap: 8px;
             height: 28px;
             padding: 0 6px;
-            border-radius: 6px;
+            border-radius: 7px;
             cursor: pointer;
             transition: opacity 120ms ease;
         }
@@ -24165,7 +24190,10 @@
             _ensureOverlaySliceCounts();
             const planes = _overlayStripPlanes();
             _overlayPaletteSig = _overlayStripSig(planes);
-            let html = '';
+            let html = '<div class="ovp-head" title="Drag to move">'
+                + '<svg class="ovp-grip" viewBox="0 0 6 10" aria-hidden="true"><circle cx="1" cy="1" r="1"/><circle cx="5" cy="1" r="1"/><circle cx="1" cy="5" r="1"/><circle cx="5" cy="5" r="1"/><circle cx="1" cy="9" r="1"/><circle cx="5" cy="9" r="1"/></svg>'
+                + '<span class="ovp-title">Masks</span>'
+                + '<button type="button" class="ovp-close" onclick="_overlayPaletteClose(event)" aria-label="Close mask list" title="Close (Esc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></div>';
             const focusActive = _overlayFocusIdx !== null && _overlayActuallyVisible(_overlayFocusIdx);
             html += '<div class="overlay-palette-rows">';
             rows.forEach((row, r) => {
@@ -24188,7 +24216,13 @@
                 html += '</span></span></div>';
             });
             html += '</div>';
+            const anyShown = rows.some(row => _overlayLabelShown(row.i, row.label));
+            const eye = anyShown
+                ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><path d="M2.5 13.5l11-11"/></svg>'
+                : '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>';
+            html += `<div class="overlay-palette-foot"><div class="ovp-actions"><button type="button" class="ovp-action" onclick="_overlayPaletteShowAll(${anyShown ? 'false' : 'true'}, event)" title="${anyShown ? 'Hide' : 'Show'} every mask">${eye}${anyShown ? 'Hide all' : 'Show all'}</button></div></div>`;
             el.innerHTML = html;
+            _wireOverlayPaletteDrag(el);
             const rowEls = el.querySelectorAll('.overlay-palette-row');
             _overlayPaletteRows = rows.map((row, r) => ({ ...row, el: rowEls[r] }));
             _overlayPaletteRows.forEach(row => {
@@ -24330,6 +24364,85 @@
             return box.right - box.left > 40 && box.bottom - box.top > 40 ? box : null;
         }
 
+        // Where the user dragged the list (left/top inside #viewer-row), or
+        // null for the default spot in the image's bottom-left corner.
+        let _overlayPalettePos = null;
+        let _overlayPaletteDrag = null;
+
+        function _overlayPaletteClampPos(el, host, x, y) {
+            const m = 4;
+            return {
+                x: Math.round(Math.max(m, Math.min(x, host.clientWidth - el.offsetWidth - m))),
+                y: Math.round(Math.max(m, Math.min(y, host.clientHeight - el.offsetHeight - m))),
+            };
+        }
+
+        function _wireOverlayPaletteDrag(el) {
+            if (el._dragWired) return;
+            el._dragWired = true;
+            el.addEventListener('pointerdown', e => {
+                if (e.button !== 0 || !e.target.closest('.ovp-head') || e.target.closest('button')) return;
+                const host = el.parentElement;
+                if (!host) return;
+                const r = el.getBoundingClientRect();
+                _overlayPaletteDrag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top };
+                el.setPointerCapture(e.pointerId);
+                el.classList.add('dragging');
+                e.preventDefault();
+                e.stopPropagation();
+            });
+            el.addEventListener('pointermove', e => {
+                if (!_overlayPaletteDrag || e.pointerId !== _overlayPaletteDrag.id) return;
+                const host = el.parentElement;
+                const hr = host.getBoundingClientRect();
+                _overlayPalettePos = _overlayPaletteClampPos(el, host,
+                    e.clientX - _overlayPaletteDrag.dx - hr.left, e.clientY - _overlayPaletteDrag.dy - hr.top);
+                el.style.left = `${_overlayPalettePos.x}px`;
+                el.style.top = `${_overlayPalettePos.y}px`;
+                el.style.bottom = 'auto';
+                el.style.right = 'auto';
+            });
+            const end = e => {
+                if (!_overlayPaletteDrag || e.pointerId !== _overlayPaletteDrag.id) return;
+                _overlayPaletteDrag = null;
+                el.classList.remove('dragging');
+            };
+            el.addEventListener('pointerup', end);
+            el.addEventListener('pointercancel', end);
+        }
+
+        function _overlayPaletteClose(e) {
+            if (e) { e.preventDefault(); e.stopPropagation(); }
+            _overlayPaletteHidden = true;
+            _reconcileOverlayPalette();
+        }
+        window._overlayPaletteClose = _overlayPaletteClose;
+
+        // Footer button: every mask off, or back on. Hiding keeps each mask's
+        // own on/off so showing again restores it; if that leaves nothing on
+        // (every mask was switched off one by one), switch them all on.
+        function _overlayPaletteShowAll(show, e) {
+            if (e) { e.preventDefault(); e.stopPropagation(); }
+            if (!show) {
+                _overlayVisibility = 'none';
+                _overlayFocusIdx = null;
+                _overlayFocusLabel = null;
+            } else {
+                _overlayVisibility = 'all';
+                const anyOn = _overlaySids.some((_, i) => _overlayActuallyVisible(i)
+                    && (!_overlayHiddenLabels[i]?.size || (_overlayLabelValues[i] || []).some(v => !_overlayHiddenLabels[i].has(v))));
+                if (!anyOn) {
+                    _overlayVisible.fill(true);
+                    _overlayHiddenLabels.forEach(h => h?.clear?.());
+                }
+            }
+            updateView();
+            _renderOverlayPalette();
+            if (typeof renderIsland === 'function') renderIsland();
+            saveState();
+        }
+        window._overlayPaletteShowAll = _overlayPaletteShowAll;
+
         function _reconcileOverlayPaletteAnchor() {
             if (_overlayPaletteGlideHold) return;
             const el = document.getElementById('overlay-palette');
@@ -24340,6 +24453,17 @@
             el.classList.add('in-pane');
             el.classList.remove('docked');
             if (!box) return;
+            if (_overlayPalettePos) {
+                // Where the user left it, kept inside the view.
+                el.style.maxWidth = `${Math.max(60, host.clientWidth - 8)}px`;
+                el.style.maxHeight = `${Math.max(40, host.clientHeight - 8)}px`;
+                const p = _overlayPaletteClampPos(el, host, _overlayPalettePos.x, _overlayPalettePos.y);
+                el.style.left = `${p.x}px`;
+                el.style.top = `${p.y}px`;
+                el.style.right = 'auto';
+                el.style.bottom = 'auto';
+                return;
+            }
             // Inside the image, in its bottom-left corner.
             const hostRect = host.getBoundingClientRect();
             el.style.left = `${Math.round(box.left - hostRect.left + 8)}px`;
