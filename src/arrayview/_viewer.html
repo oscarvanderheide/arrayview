@@ -1628,10 +1628,10 @@
         }
 
         #overlay-palette {
-            position: absolute;
+            position: fixed;
             top: 10px;
             right: 10px;
-            z-index: 6;
+            z-index: 44;
             display: none;
             box-sizing: border-box;
             /* As wide as the longest label name needs; long names ellipsize. */
@@ -24353,19 +24353,17 @@
             return box.right - box.left > 40 && box.bottom - box.top > 40 ? box : null;
         }
 
-        // Where the user dragged the list (left/top inside #viewer-row), or
-        // null for the default spot in the image's bottom-left corner.
+        // Where the user dragged the list (window coords, left/top), or null
+        // for the default spot in the image's bottom-left corner.
         let _overlayPalettePos = null;
         let _overlayPaletteDrag = null;
 
-        // Keep the list inside the browser window (not just the image row):
-        // x/y are relative to the host, the bounds are the window's.
-        function _overlayPaletteClampPos(el, host, x, y) {
+        // Keep the list inside the browser window.
+        function _overlayPaletteClampPos(el, x, y) {
             const m = 4;
-            const hr = host.getBoundingClientRect();
             return {
-                x: Math.round(Math.max(m - hr.left, Math.min(x, innerWidth - hr.left - el.offsetWidth - m))),
-                y: Math.round(Math.max(m - hr.top, Math.min(y, innerHeight - hr.top - el.offsetHeight - m))),
+                x: Math.round(Math.max(m, Math.min(x, innerWidth - el.offsetWidth - m))),
+                y: Math.round(Math.max(m, Math.min(y, innerHeight - el.offsetHeight - m))),
             };
         }
 
@@ -24374,8 +24372,7 @@
             el._dragWired = true;
             el.addEventListener('pointerdown', e => {
                 if (e.button !== 0 || !e.target.closest('.ovp-head') || e.target.closest('button')) return;
-                const host = el.parentElement;
-                if (!host) return;
+                el._glideAnim?.cancel();
                 const r = el.getBoundingClientRect();
                 _overlayPaletteDrag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top };
                 el.setPointerCapture(e.pointerId);
@@ -24385,10 +24382,8 @@
             });
             el.addEventListener('pointermove', e => {
                 if (!_overlayPaletteDrag || e.pointerId !== _overlayPaletteDrag.id) return;
-                const host = el.parentElement;
-                const hr = host.getBoundingClientRect();
-                _overlayPalettePos = _overlayPaletteClampPos(el, host,
-                    e.clientX - _overlayPaletteDrag.dx - hr.left, e.clientY - _overlayPaletteDrag.dy - hr.top);
+                _overlayPalettePos = _overlayPaletteClampPos(el,
+                    e.clientX - _overlayPaletteDrag.dx, e.clientY - _overlayPaletteDrag.dy);
                 el.style.left = `${_overlayPalettePos.x}px`;
                 el.style.top = `${_overlayPalettePos.y}px`;
                 el.style.bottom = 'auto';
@@ -24410,35 +24405,49 @@
         }
         window._overlayPaletteClose = _overlayPaletteClose;
 
-        function _reconcileOverlayPaletteAnchor() {
+        // The list floats on the page itself (fixed, outside the view), so mode
+        // crossfades and image animations neither fade it nor draw over it.
+        // When its spot changes it glides there from where it is on screen;
+        // callers that animate it themselves pass { glide: false }.
+        const _OVP_GLIDE_MS = 260;
+        function _reconcileOverlayPaletteAnchor({ glide = true } = {}) {
             if (_overlayPaletteGlideHold) return;
             const el = document.getElementById('overlay-palette');
-            const host = document.getElementById('viewer-row');
-            if (!el || !host) return;
-            if (el.parentElement !== host) host.appendChild(el);
+            if (!el) return;
+            if (el.parentElement !== document.body) document.body.appendChild(el);
             const box = _overlayPaletteBox();
             el.classList.add('in-pane');
             el.classList.remove('docked');
             if (!box) return;
+            const visible = el.classList.contains('visible');
+            const from = glide && visible && !_overlayPaletteDrag ? el.getBoundingClientRect() : null;
             if (_overlayPalettePos) {
-                // Where the user left it, kept inside the view.
+                // Where the user left it, kept inside the window.
                 el.style.maxWidth = `${Math.max(60, innerWidth - 8)}px`;
                 el.style.maxHeight = `${Math.max(40, innerHeight - 8)}px`;
-                const p = _overlayPaletteClampPos(el, host, _overlayPalettePos.x, _overlayPalettePos.y);
+                const p = _overlayPaletteClampPos(el, _overlayPalettePos.x, _overlayPalettePos.y);
                 el.style.left = `${p.x}px`;
                 el.style.top = `${p.y}px`;
                 el.style.right = 'auto';
                 el.style.bottom = 'auto';
-                return;
+            } else {
+                // Inside the image, in its bottom-left corner.
+                el.style.left = `${Math.round(box.left + 8)}px`;
+                el.style.right = 'auto';
+                el.style.top = 'auto';
+                el.style.bottom = `${Math.max(0, Math.round(innerHeight - box.bottom + 8))}px`;
+                el.style.maxWidth = `${Math.max(60, Math.round(box.right - box.left - 16))}px`;
+                el.style.maxHeight = `${Math.max(40, Math.round(box.bottom - box.top - 16))}px`;
             }
-            // Inside the image, in its bottom-left corner.
-            const hostRect = host.getBoundingClientRect();
-            el.style.left = `${Math.round(box.left - hostRect.left + 8)}px`;
-            el.style.right = 'auto';
-            el.style.top = 'auto';
-            el.style.bottom = `${Math.max(0, Math.round(hostRect.bottom - box.bottom + 8))}px`;
-            el.style.maxWidth = `${Math.max(60, Math.round(box.right - box.left - 16))}px`;
-            el.style.maxHeight = `${Math.max(40, Math.round(box.bottom - box.top - 16))}px`;
+            if (!from || !from.width) return;
+            el._glideAnim?.cancel();
+            const to = el.getBoundingClientRect();
+            const dx = from.left - to.left, dy = from.top - to.top;
+            if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            el._glideAnim = el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }],
+                { duration: _OVP_GLIDE_MS, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+            el._glideAnim.onfinish = el._glideAnim.oncancel = () => { el._glideAnim = null; };
         }
 
         // ── Scrolling ──
@@ -46054,18 +46063,19 @@
         // to corner) from rect `from`, above the image ghosts.
         function _orthoPaletteGlide(from) {
             _overlayPaletteGlideHold = false;
-            _reconcileOverlayPaletteAnchor();
+            document.getElementById('overlay-palette')?._glideAnim?.cancel();
+            _reconcileOverlayPaletteAnchor({ glide: false });
             const pal = document.getElementById('overlay-palette');
             const to = pal?.getBoundingClientRect();
             if (!from || !to || !to.width) return;
             _overlayPaletteGlideHold = true;
-            pal.style.zIndex = '42';
+            pal.style.zIndex = '44';
             const a = pal.animate([{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0px 0px' }],
                 { duration: _ORTHO_GLIDE_MS, easing: _ORTHO_GLIDE_EASE });
             a.onfinish = a.oncancel = () => {
                 pal.style.removeProperty('z-index');
                 _overlayPaletteGlideHold = false;
-                _reconcileOverlayPaletteAnchor();
+                _reconcileOverlayPaletteAnchor({ glide: false });
             };
         }
 
@@ -46336,10 +46346,11 @@
         // [el, fromRect] for the bars of _splitGlideLive, lifted above the copies.
         function _splitPaletteFollow(from) {
             _overlayPaletteGlideHold = false;
-            _reconcileOverlayPaletteAnchor();
+            document.getElementById('overlay-palette')?._glideAnim?.cancel();
+            _reconcileOverlayPaletteAnchor({ glide: false });
             const pal = document.getElementById('overlay-palette');
             if (!from || !pal?.classList.contains('visible')) return null;
-            pal.style.zIndex = '42';
+            pal.style.zIndex = '44';
             return pal;
         }
 
