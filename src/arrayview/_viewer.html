@@ -1666,9 +1666,9 @@
         #overlay-palette button.ovp-close svg { width: 13px; height: 13px; }
         /* Each name sits over a hairline of where that mask lies along the
            scrolled axis; the swatch lifts to stay level with the name. */
-        #overlay-palette .ovp-slot { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-        #overlay-palette .overlay-palette-strips { display: flex; gap: 4px; }
-        #overlay-palette .overlay-palette-swatch { margin-bottom: 8px; }
+        #overlay-palette .ovp-slot { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        #overlay-palette .ovp-slot .overlay-palette-name { flex: 1 1 auto; min-width: 0; }
+        #overlay-palette .overlay-palette-strips { display: flex; gap: 4px; flex: none; margin-left: auto; }
         #overlay-palette .ovp-name-edit {
             width: 100%; min-width: 10ch; box-sizing: border-box;
             margin: 0; padding: 0 2px;
@@ -1721,10 +1721,10 @@
         #overlay-palette .overlay-palette-restore .overlay-palette-swatch.off { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
         /* Footer: just the options button, bottom-right. */
         /* Side by side: small, in the hovered pane's corner; no options button. */
-        #overlay-palette.in-pane .overlay-palette-row { grid-template-columns: 7px minmax(0, auto); gap: 6px; height: 24px; padding: 0 4px; }
-        #overlay-palette.in-pane .overlay-palette-swatch { width: 7px; height: 7px; margin-bottom: 7px; }
-        #overlay-palette.in-pane .overlay-palette-name { max-width: 24ch; }
-        #overlay-palette.in-pane .overlay-palette-strip { width: 32px; height: 5px; }
+        #overlay-palette.in-pane .overlay-palette-row { grid-template-columns: 7px minmax(0, 1fr); gap: 6px; height: 24px; padding: 0 4px; }
+        #overlay-palette.in-pane .overlay-palette-swatch { width: 7px; height: 7px; }
+        #overlay-palette.in-pane .overlay-palette-name { max-width: 18ch; }
+        #overlay-palette.in-pane .overlay-palette-strip { width: 40px; height: 12px; }
         .overlay-palette-foot {
             flex: none;
             display: flex; justify-content: flex-end;
@@ -1843,7 +1843,7 @@
         #overlay-palette-menu .ovm-sep { height: 1px; margin: 4px 6px; background: var(--border-subtle); }
         .overlay-palette-row {
             display: grid;
-            grid-template-columns: 8px minmax(0, auto);
+            grid-template-columns: 8px minmax(0, 1fr);
             align-items: center;
             gap: 8px;
             height: 28px;
@@ -1877,7 +1877,7 @@
         .overlay-palette-strip {
             flex: none;
             width: 44px;
-            height: 6px;
+            height: 12px;
             padding: 2px 0 3px;
             margin: -2px 0 -3px;
             overflow: visible;
@@ -24358,11 +24358,14 @@
         let _overlayPalettePos = null;
         let _overlayPaletteDrag = null;
 
+        // Keep the list inside the browser window (not just the image row):
+        // x/y are relative to the host, the bounds are the window's.
         function _overlayPaletteClampPos(el, host, x, y) {
             const m = 4;
+            const hr = host.getBoundingClientRect();
             return {
-                x: Math.round(Math.max(m, Math.min(x, host.clientWidth - el.offsetWidth - m))),
-                y: Math.round(Math.max(m, Math.min(y, host.clientHeight - el.offsetHeight - m))),
+                x: Math.round(Math.max(m - hr.left, Math.min(x, innerWidth - hr.left - el.offsetWidth - m))),
+                y: Math.round(Math.max(m - hr.top, Math.min(y, innerHeight - hr.top - el.offsetHeight - m))),
             };
         }
 
@@ -24419,8 +24422,8 @@
             if (!box) return;
             if (_overlayPalettePos) {
                 // Where the user left it, kept inside the view.
-                el.style.maxWidth = `${Math.max(60, host.clientWidth - 8)}px`;
-                el.style.maxHeight = `${Math.max(40, host.clientHeight - 8)}px`;
+                el.style.maxWidth = `${Math.max(60, innerWidth - 8)}px`;
+                el.style.maxHeight = `${Math.max(40, innerHeight - 8)}px`;
                 const p = _overlayPaletteClampPos(el, host, _overlayPalettePos.x, _overlayPalettePos.y);
                 el.style.left = `${p.x}px`;
                 el.style.top = `${p.y}px`;
