@@ -1729,11 +1729,6 @@
         #overlay-palette.in-pane .overlay-palette-row { grid-template-columns: 7px minmax(0, auto); gap: 6px; height: 24px; padding: 0 4px; }
         #overlay-palette.in-pane .overlay-palette-swatch { width: 7px; height: 7px; margin-bottom: 7px; }
         #overlay-palette.in-pane .overlay-palette-name { max-width: 24ch; }
-        /* Side by side: names only, tight; the spread strips show while scrolling. */
-        #overlay-palette.multi { padding: 2px; }
-        #overlay-palette.multi:not(.scrolling) .overlay-palette-strips { display: none; }
-        #overlay-palette.multi:not(.scrolling) .overlay-palette-row { height: 20px; }
-        #overlay-palette.multi:not(.scrolling) .overlay-palette-swatch { margin-bottom: 0; }
         #overlay-palette.in-pane .overlay-palette-strip { width: 32px; height: 5px; }
         .overlay-palette-foot {
             flex: none;
@@ -11899,15 +11894,6 @@
         document.addEventListener('mousemove', (e) => {
             if (!detachedDimMode) return;
             const i = _spreadPaneAt(e.target);
-            // qMRI rows: the mask legend moves to the map under the mouse.
-            const t = e.target?.closest ? e.target : null;
-            if (t && !t.closest('#overlay-palette, #overlay-palette-menu')) {
-                const el = t.closest('.qv-pane');
-                if (el !== _overlayPaletteHoverEl) {
-                    _overlayPaletteHoverEl = el;
-                    if (i === _spreadTargetPane() && _overlaySids.length && _overlayPaletteInPane()) _reconcileOverlayPaletteAnchor();
-                }
-            }
             if (i === _spreadTargetPane()) return;
             _spreadTarget = i;
             updateCompareTitles();
@@ -24028,31 +24014,23 @@
             return planes.length === 1 ? planes : [];
         }
 
-        // Side by side: the legend shrinks into the corner of the pane under the
-        // mouse and shows that pane's case; with the mouse off the panes it hides.
+        // Side by side: one list for all panes, which stays put (drag to move);
+        // its strips show the case of the pane last under the mouse.
         // qMRI rows too (one case per row); not 3-plane rows, whose panes
         // each scroll a different way.
         function _overlayPaletteInPane() {
             return detachedDimMode && (compareActive || compareQmriActive) && !compareMvActive && _spreadCount() >= 2;
         }
 
-        let _overlayPaletteHoverEl = null;   // qMRI rows: the map pane under the mouse
-
-        // The image the legend sits on: the hovered pane's (qMRI rows: the
-        // hovered map, else the row's first).
-        function _overlayPalettePaneCanvas(pane) {
-            if (pane < 0) return null;
-            if (!compareQmriActive) return compareCanvases[pane] || null;
-            const views = compareQmriViews.filter(v => v.cqRow === pane && v.canvas);
-            const el = _overlayPaletteHoverEl;
-            return ((el && views.find(v => v.canvas.closest('.qv-pane') === el)) || views[0])?.canvas || null;
-        }
-
+        let _overlayPaletteLastPane = 0;
         function _overlayPalettePane() {
-            return _overlayPaletteInPane() ? _spreadTargetPane() : -1;
+            if (!_overlayPaletteInPane()) return -1;
+            const p = _spreadTargetPane();
+            if (p >= 0) _overlayPaletteLastPane = p;
+            return Math.max(0, Math.min(_overlayPaletteLastPane, detachedDimIdx.length - 1));
         }
 
-        // Indices the strips describe: the hovered pane's in side by side.
+        // Indices the strips describe: the last hovered pane's in side by side.
         function _overlayStripIndices() {
             const p = _overlayPalettePane();
             return p >= 0 ? _comparePaneHoverIndices(p) : indices;
@@ -24195,10 +24173,7 @@
             _ensureOverlaySliceCounts();
             const planes = _overlayStripPlanes();
             _overlayPaletteSig = _overlayStripSig(planes);
-            // Side by side: names only (spread strips while scrolling), no header or footer.
-            const multi = _overlayPaletteInPane();
-            el.classList.toggle('multi', multi);
-            let html = multi ? '' : '<div class="ovp-head" title="Drag to move">'
+            let html = '<div class="ovp-head" title="Drag to move">'
                 + '<svg class="ovp-grip" viewBox="0 0 6 10" aria-hidden="true"><circle cx="1" cy="1" r="1"/><circle cx="5" cy="1" r="1"/><circle cx="1" cy="5" r="1"/><circle cx="5" cy="5" r="1"/><circle cx="1" cy="9" r="1"/><circle cx="5" cy="9" r="1"/></svg>'
                 + '<span class="ovp-title">Masks</span>'
                 + '<button type="button" class="ovp-close" onclick="_overlayPaletteClose(event)" aria-label="Hide mask list" title="Hide (Esc) · the layers button, bottom right, brings it back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></div>';
@@ -24228,7 +24203,7 @@
             const eye = anyShown
                 ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><path d="M2.5 13.5l11-11"/></svg>'
                 : '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>';
-            if (!multi) html += `<div class="overlay-palette-foot"><button type="button" class="ovp-action" onclick="_overlayPaletteShowAll(${anyShown ? 'false' : 'true'}, event)" title="${anyShown ? 'Hide' : 'Show'} all masks" aria-label="${anyShown ? 'Hide' : 'Show'} all masks">${eye}</button></div>`;
+            html += `<div class="overlay-palette-foot"><button type="button" class="ovp-action" onclick="_overlayPaletteShowAll(${anyShown ? 'false' : 'true'}, event)" title="${anyShown ? 'Hide' : 'Show'} all masks" aria-label="${anyShown ? 'Hide' : 'Show'} all masks">${eye}</button></div>`;
             el.innerHTML = html;
             _wireOverlayPaletteDrag(el);
             const rowEls = el.querySelectorAll('.overlay-palette-row');
@@ -24346,14 +24321,20 @@
         let _overlayPaletteGlideHold = false;
 
         // The image box the legend sits in (client coords), or null for none:
-        // the hovered pane in side by side and qMRI rows, the big pane in ortho,
-        // the image itself in a single view (mosaics included).
+        // the whole block of panes in side by side and qMRI rows, the big pane
+        // in ortho, the image itself in a single view (mosaics included).
         function _overlayPaletteBox() {
             let canvas = null, clip = null;
             if (_overlayPaletteInPane()) {
-                canvas = _overlayPalettePaneCanvas(_overlayPalettePane());
-                if (!canvas) return null;
-                clip = canvas.closest('.compare-pane, .qv-pane');
+                const panes = compareQmriActive
+                    ? compareQmriViews.map(v => v.canvas?.closest('.qv-pane'))
+                    : compareCanvases.slice(0, detachedDimIdx.length).map(c => c?.closest('.compare-pane'));
+                const rs = panes.filter(Boolean).map(n => n.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+                if (!rs.length) return null;
+                return {
+                    left: Math.min(...rs.map(r => r.left)), right: Math.max(...rs.map(r => r.right)),
+                    top: Math.min(...rs.map(r => r.top)), bottom: Math.max(...rs.map(r => r.bottom)),
+                };
             } else if (multiViewActive) {
                 canvas = mvViews[0]?.canvas || null;
                 clip = mvViews[0]?.pane || null;
@@ -24461,7 +24442,7 @@
             el.classList.add('in-pane');
             el.classList.remove('docked');
             if (!box) return;
-            if (_overlayPalettePos && !_overlayPaletteInPane()) {
+            if (_overlayPalettePos) {
                 // Where the user left it, kept inside the view.
                 el.style.maxWidth = `${Math.max(60, host.clientWidth - 8)}px`;
                 el.style.maxHeight = `${Math.max(40, host.clientHeight - 8)}px`;
