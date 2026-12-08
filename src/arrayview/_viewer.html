@@ -1729,6 +1729,11 @@
         #overlay-palette.in-pane .overlay-palette-row { grid-template-columns: 7px minmax(0, auto); gap: 6px; height: 24px; padding: 0 4px; }
         #overlay-palette.in-pane .overlay-palette-swatch { width: 7px; height: 7px; margin-bottom: 7px; }
         #overlay-palette.in-pane .overlay-palette-name { max-width: 24ch; }
+        /* Side by side: names only, tight; the spread strips show while scrolling. */
+        #overlay-palette.multi { padding: 2px; }
+        #overlay-palette.multi:not(.scrolling) .overlay-palette-strips { display: none; }
+        #overlay-palette.multi:not(.scrolling) .overlay-palette-row { height: 20px; }
+        #overlay-palette.multi:not(.scrolling) .overlay-palette-swatch { margin-bottom: 0; }
         #overlay-palette.in-pane .overlay-palette-strip { width: 32px; height: 5px; }
         .overlay-palette-foot {
             flex: none;
@@ -23932,6 +23937,9 @@
                 btn.classList.toggle('visible', has);
                 btn.setAttribute('aria-hidden', String(!has));
                 btn.setAttribute('aria-expanded', String(open));
+                const label = _overlayPaletteHidden ? 'Show mask list' : 'Overlay options';
+                btn.title = label;
+                btn.setAttribute('aria-label', label);
                 if (!btn._wired) {
                     btn._wired = true;
                     btn.addEventListener('click', e => _toggleOverlayMenu(e));
@@ -23950,6 +23958,12 @@
 
         function _toggleOverlayMenu(e) {
             if (e) { e.preventDefault(); e.stopPropagation(); }
+            // A closed mask list comes back first; the next click opens the options.
+            if (_overlayPaletteHidden) {
+                _overlayPaletteHidden = false;
+                _reconcileOverlayPalette();
+                return;
+            }
             _overlayMenuOpen = !_overlayMenuOpen;
             if (_overlayMenuOpen) _buildOverlayMenu();
             _reconcileOverlayMenu();
@@ -24181,10 +24195,13 @@
             _ensureOverlaySliceCounts();
             const planes = _overlayStripPlanes();
             _overlayPaletteSig = _overlayStripSig(planes);
-            let html = '<div class="ovp-head" title="Drag to move">'
+            // Side by side: names only (spread strips while scrolling), no header or footer.
+            const multi = _overlayPaletteInPane();
+            el.classList.toggle('multi', multi);
+            let html = multi ? '' : '<div class="ovp-head" title="Drag to move">'
                 + '<svg class="ovp-grip" viewBox="0 0 6 10" aria-hidden="true"><circle cx="1" cy="1" r="1"/><circle cx="5" cy="1" r="1"/><circle cx="1" cy="5" r="1"/><circle cx="5" cy="5" r="1"/><circle cx="1" cy="9" r="1"/><circle cx="5" cy="9" r="1"/></svg>'
                 + '<span class="ovp-title">Masks</span>'
-                + '<button type="button" class="ovp-close" onclick="_overlayPaletteClose(event)" aria-label="Close mask list" title="Close (Esc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></div>';
+                + '<button type="button" class="ovp-close" onclick="_overlayPaletteClose(event)" aria-label="Hide mask list" title="Hide (Esc) · the layers button, bottom right, brings it back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></div>';
             const focusActive = _overlayFocusIdx !== null && _overlayActuallyVisible(_overlayFocusIdx);
             html += '<div class="overlay-palette-rows">';
             rows.forEach((row, r) => {
@@ -24211,7 +24228,7 @@
             const eye = anyShown
                 ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><path d="M2.5 13.5l11-11"/></svg>'
                 : '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>';
-            html += `<div class="overlay-palette-foot"><button type="button" class="ovp-action" onclick="_overlayPaletteShowAll(${anyShown ? 'false' : 'true'}, event)" title="${anyShown ? 'Hide' : 'Show'} all masks" aria-label="${anyShown ? 'Hide' : 'Show'} all masks">${eye}</button></div>`;
+            if (!multi) html += `<div class="overlay-palette-foot"><button type="button" class="ovp-action" onclick="_overlayPaletteShowAll(${anyShown ? 'false' : 'true'}, event)" title="${anyShown ? 'Hide' : 'Show'} all masks" aria-label="${anyShown ? 'Hide' : 'Show'} all masks">${eye}</button></div>`;
             el.innerHTML = html;
             _wireOverlayPaletteDrag(el);
             const rowEls = el.querySelectorAll('.overlay-palette-row');
@@ -24444,7 +24461,7 @@
             el.classList.add('in-pane');
             el.classList.remove('docked');
             if (!box) return;
-            if (_overlayPalettePos) {
+            if (_overlayPalettePos && !_overlayPaletteInPane()) {
                 // Where the user left it, kept inside the view.
                 el.style.maxWidth = `${Math.max(60, host.clientWidth - 8)}px`;
                 el.style.maxHeight = `${Math.max(40, host.clientHeight - 8)}px`;
@@ -37329,6 +37346,14 @@
             return true;
         }
 
+        // Commands that keep firing while their key is held (stepping and typing).
+        // Everything else — toggles, cycles, rotations — runs once per press.
+        const _REPEATING_COMMANDS = new Set([
+            'zoom.in', 'zoom.out', 'playback.adjustFps', 'spread.adjustPaneIndex',
+            'ui.adjustBracket', 'vfield.adjustLength', 'slice.prev', 'slice.next',
+            'dim.prev', 'dim.next', 'slice.bufferDigit', 'roi.deleteSelected',
+            'grid.holdOrTap',  // reads the repeat itself to open the hold picker
+        ]);
         function dispatchCommand(e) {
             const _modKey = navigator.platform.includes('Mac') ? e.metaKey : e.ctrlKey;
             const matching = keybinds.filter(b => {
@@ -37356,6 +37381,8 @@
             const ctx = makeContext(null);
             for (const b of matching) {
                 if (evalWhen(commands[b.command].when, ctx)) {
+                    // A held key fires once, unless the command steps a value.
+                    if (e.repeat && !_REPEATING_COMMANDS.has(b.command)) { e.preventDefault(); return true; }
                     const result = commands[b.command].run(ctx, e);
                     const emitAction = () => {
                         window.setTimeout(() => {
