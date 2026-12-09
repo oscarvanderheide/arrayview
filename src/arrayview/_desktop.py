@@ -338,6 +338,33 @@ def _applescript_string(s: str) -> str:
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def _mac_set_icon(app: Path) -> bool:
+    """Replace the applet's script icon with the ArrayView logo."""
+    import tempfile
+
+    if not _ICON.is_file():
+        return False
+    resources = app / "Contents" / "Resources"
+    with tempfile.TemporaryDirectory() as tmp:
+        iconset = Path(tmp) / "arrayview.iconset"
+        iconset.mkdir()
+        for size in (16, 32, 128, 256, 512):
+            for scale in (1, 2):
+                px = size * scale
+                if px > 512:  # source is 512 px; do not upscale
+                    continue
+                name = f"icon_{size}x{size}{'@2x' if scale == 2 else ''}.png"
+                if _run(["sips", "-z", str(px), str(px), str(_ICON),
+                         "--out", str(iconset / name)]) is None:
+                    return False
+        icns = Path(tmp) / "applet.icns"
+        if _run(["iconutil", "-c", "icns", str(iconset), "-o", str(icns)]) is None:
+            return False
+        shutil.copyfile(icns, resources / "applet.icns")
+    (resources / "Assets.car").unlink(missing_ok=True)
+    return True
+
+
 def _install_macos() -> None:
     import plistlib
 
@@ -377,6 +404,10 @@ def _install_macos() -> None:
     plist_path = app / "Contents" / "Info.plist"
     with plist_path.open("rb") as fh:
         info = plistlib.load(fh)
+    if _mac_set_icon(app):
+        # Finder draws the app icon on the document page of handled files.
+        info["CFBundleIconFile"] = "applet"
+        info.pop("CFBundleIconName", None)  # would select Assets.car instead
     info["CFBundleIdentifier"] = _MAC_BUNDLE_ID
     info["CFBundleName"] = APP_NAME
     info["CFBundleDisplayName"] = APP_NAME
