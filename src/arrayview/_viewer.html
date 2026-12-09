@@ -5317,7 +5317,8 @@
             filter: none;
         }
         body.fullscreen-mode #info::before { filter: drop-shadow(0 0 1px #000); }
-        body.fullscreen-mode #dim-active-underline { box-shadow: 0 0 0 1px #000; }
+        /* Outline follows the painted line: the marker's box is taller than it. */
+        body.fullscreen-mode #dim-active-underline { filter: drop-shadow(0 0 0.75px #000); }
         /* Important: the bars' own placement code sets z-index inline. */
         .glide-lifted { z-index: 42 !important; }
         /* The rest of the text that sits on the image in immersive. */
