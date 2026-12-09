@@ -338,7 +338,7 @@ def _applescript_string(s: str) -> str:
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def _mac_set_icon(app: Path) -> bool:
+def _mac_set_icon(app: Path, name: str) -> bool:
     """Replace the applet's script icon with the ArrayView logo."""
     import tempfile
 
@@ -357,10 +357,10 @@ def _mac_set_icon(app: Path) -> bool:
                 if _run(["sips", "-z", str(px), str(px), str(_ICON),
                          "--out", str(iconset / name)]) is None:
                     return False
-        icns = Path(tmp) / "applet.icns"
+        icns = Path(tmp) / f"{name}.icns"
         if _run(["iconutil", "-c", "icns", str(iconset), "-o", str(icns)]) is None:
             return False
-        shutil.copyfile(icns, resources / "applet.icns")
+        shutil.copyfile(icns, resources / f"{name}.icns")
     (resources / "Assets.car").unlink(missing_ok=True)
     return True
 
@@ -404,9 +404,12 @@ def _install_macos() -> None:
     plist_path = app / "Contents" / "Info.plist"
     with plist_path.open("rb") as fh:
         info = plistlib.load(fh)
-    if _mac_set_icon(app):
-        # Finder draws the app icon on the document page of handled files.
-        info["CFBundleIconFile"] = "applet"
+    # osacompile names the icon "droplet" for an on-open script; overwrite
+    # whichever one the bundle points at. Finder draws the app icon on the
+    # document page of handled files.
+    icon_name = str(info.get("CFBundleIconFile") or "droplet").removesuffix(".icns")
+    if _mac_set_icon(app, icon_name):
+        info["CFBundleIconFile"] = icon_name
         info.pop("CFBundleIconName", None)  # would select Assets.car instead
     info["CFBundleIdentifier"] = _MAC_BUNDLE_ID
     info["CFBundleName"] = APP_NAME
