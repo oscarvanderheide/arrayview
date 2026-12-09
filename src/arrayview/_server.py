@@ -62,6 +62,7 @@ from arrayview._config import (
     get_viewer_rounded_panes,
     get_viewer_qmri_gapless,
     get_viewer_compare_gapless,
+    get_viewer_ortho_plane_guide,
     get_viewer_remember_view,
     get_viewer_theme,
 )
@@ -501,6 +502,7 @@ def _viewer_ui_response(
         .replace("__DEFAULT_COMPARE_GAPLESS__", "true" if get_viewer_compare_gapless() else "false")
         .replace("__DEFAULT_REMEMBER_VIEW__", "true" if get_viewer_remember_view() else "false")
         .replace("__DEFAULT_ORTHO_LAYOUT__", _default_ortho_layout)
+        .replace("__DEFAULT_ORTHO_PLANE_GUIDE__", "true" if get_viewer_ortho_plane_guide() else "false")
         .replace("__DEFAULT_DIMBAR_MODE__", _default_dimbar_mode)
         .replace("__DEFAULT_TURN_ANIMATION__", _default_turn_animation)
         .replace("__DEFAULT_DIM_MARKER__", json.dumps(get_viewer_dim_marker()))

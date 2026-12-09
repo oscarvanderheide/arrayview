@@ -6537,6 +6537,7 @@
         const DEFAULT_COMPARE_GAPLESS = __DEFAULT_COMPARE_GAPLESS__;
         const DEFAULT_REMEMBER_VIEW = __DEFAULT_REMEMBER_VIEW__;
         const DEFAULT_ORTHO_LAYOUT = __DEFAULT_ORTHO_LAYOUT__;
+        const DEFAULT_ORTHO_PLANE_GUIDE = __DEFAULT_ORTHO_PLANE_GUIDE__;
         const DEFAULT_DIMBAR_MODE = __DEFAULT_DIMBAR_MODE__;
         const DEFAULT_TURN_ANIMATION = __DEFAULT_TURN_ANIMATION__;
         const DEFAULT_DIM_MARKER = __DEFAULT_DIM_MARKER__;
@@ -8156,7 +8157,7 @@
         let rasResampleActive = false;
         let _rasResampleLoading = false;
         let multiViewActive = false;
-        let _mvOrientationHidden = false; // ~ toggle — hides orientation cube
+        let orthoPlaneGuide = DEFAULT_ORTHO_PLANE_GUIDE; // Preferences → ortho plane guide (viewer.ortho_plane_guide)
         let mipActive = false;
         let cutawayActive = false;
         let mvCutawayActive = false;
@@ -28486,6 +28487,7 @@
             'viewer.remember_view': ['Reopen where you left off', 'Opening the same file again brings back its slice, view, colormap and rotation. Its display range comes back too, unless the file has changed. Kept in ~/.arrayview/view_memory.json.'],
             'viewer.colormaps': ['Colormap cycle', 'The colormaps offered when you press c, in this order. Type names separated by commas. Unknown names are skipped. Leave empty for the full built-in list. Applies the next time you open a viewer.'],
             'viewer.ortho_layout': ['Ortho-view layout', 'Ortho view (v) shows three planes of a volume at once. This sets how they are arranged when it opens. Responsive picks what fits your window best.'],
+            'viewer.ortho_plane_guide': ['Ortho-view plane guide', 'While you scroll or drag in ortho view (v), a small box in the corner shows where the three planes cut the volume. Turn it off to hide that box.'],
             'viewer.turn_animation': ['Turn animation', 'How the image moves when you press r (rotate), t (transpose) or o (next view). Rotate shows the image turning. Fade blends from the old view to the new one.'],
             'viewer.dimbar_mode': ['Dimbar mode', 'The row above the image lists the dimensions and the current slice. Extended also shows the size of each dimension, such as 11/20 instead of 11. Press Shift+D to switch while you work.'],
             'viewer.dim_marker': ['Slice marker', 'How extended dimbar mode shows where you are in each dimension. Underline: a line under the dimension fills up, as in compact mode. Filling slash: the / between slice and size fills up instead.'],
@@ -28572,6 +28574,9 @@
                 orthoLayoutMode = value;
                 _orthoAutoLayoutMode = null;
                 if (multiViewActive) _mvSetOrthoLayoutMode(value, { silent: true });
+            } else if (key === 'ortho_plane_guide') {
+                orthoPlaneGuide = !!value;
+                _reconcileMvOrientationVisibility();
             } else if (key === 'dimbar_mode') {
                 _dimbarExtentPinned = value === 'extended';
                 _reconcileDimbarExtent();
@@ -39691,7 +39696,6 @@
             multiViewActive = true;
             _orthoAutoLayoutMode = null;
             _mvCurrentView = null;
-            _mvOrientationHidden = false;
             document.getElementById('mini-map').classList.remove('visible');
             _mvPrevZoom = userZoom;
             userZoom = 1.0;
@@ -44680,9 +44684,9 @@
         function _reconcileMvOrientationVisibility() {
             const mvOrientation = document.getElementById('mv-orientation');
             if (!mvOrientation) return;
-            const show = !!((multiViewActive || compareMvActive)
+            const show = orthoPlaneGuide && !!((multiViewActive || compareMvActive)
                 && (mvDraggingView || cmvDraggingView || obliqueDrag || _obliqueAltHeld || _mvScrollHintActive || _cmvScrollHintTimer))
-                || !!(qmriMvActive && (_qmriMvDragView || _qmvScrollHintTimer));
+                || orthoPlaneGuide && !!(qmriMvActive && (_qmriMvDragView || _qmvScrollHintTimer));
             mvOrientation.style.display = show ? 'block' : 'none';
         }
         function _mvCancelPressCrosshair() {

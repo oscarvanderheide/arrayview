@@ -52,6 +52,7 @@ BUILTIN_PREFERENCES = {
         "compare_gapless": False,
         "remember_view": False,
         "ortho_layout": None,
+        "ortho_plane_guide": True,
         "dimbar_mode": "compact",
         "dim_marker": "underline",
         "dim_size": "inline",
@@ -70,6 +71,7 @@ PREFERENCE_SCHEMA = {
         "remember_view": "boolean",
         "colormaps": "non-empty list of names",
         "ortho_layout": sorted(_VALID_ORTHO_LAYOUTS),
+        "ortho_plane_guide": "boolean",
         "dimbar_mode": sorted(_VALID_DIMBAR_MODES),
         "dim_marker": ["underline", "slash"],
         "dim_size": ["inline", "raised", "small"],
@@ -145,7 +147,9 @@ def _validate_preference(section: str, key: str, value):
         )
     if section == "viewer" and key == "theme":
         return _normalized_string(value, _VALID_THEMES, "viewer.theme")
-    if section == "viewer" and key in ("rounded_panes", "qmri_gapless", "compare_gapless", "remember_view"):
+    if section == "viewer" and key in (
+        "rounded_panes", "qmri_gapless", "compare_gapless", "remember_view", "ortho_plane_guide",
+    ):
         if not isinstance(value, bool):
             raise InvalidPreferenceError(f"viewer.{key} must be a boolean")
         return value
@@ -295,6 +299,15 @@ def get_viewer_compare_gapless() -> bool:
     """Whether arrays compared side by side touch, with no space between them."""
     viewer_cfg = load_config().get("viewer", {})
     return isinstance(viewer_cfg, dict) and viewer_cfg.get("compare_gapless") is True
+
+
+def get_viewer_ortho_plane_guide() -> bool:
+    """Whether ortho view shows the small box with the three slice planes."""
+    viewer_cfg = load_config().get("viewer", {})
+    val = viewer_cfg.get("ortho_plane_guide") if isinstance(viewer_cfg, dict) else None
+    if isinstance(val, str):
+        return val.strip().lower() not in ("false", "0", "no", "off")
+    return val is not False
 
 
 def get_viewer_remember_view() -> bool:
