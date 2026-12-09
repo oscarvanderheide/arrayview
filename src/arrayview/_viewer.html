@@ -4244,6 +4244,8 @@
             border-radius: inherit; box-sizing: border-box;
             pointer-events: none;
         }
+        /* Preferences → ortho plane guide off: no box, and no red/green/blue pane edges either. */
+        body.ortho-plane-guide-off #mv-panes .mv-pane::after { display: none; }
         /* One switch for every ortho-style pane grid (plain multiview, compare
            split + ortho, qMRI multiview) so a dragged crosshair hides the
            pointer the same way regardless of which grid it lives in. */
@@ -28576,7 +28578,7 @@
                 if (multiViewActive) _mvSetOrthoLayoutMode(value, { silent: true });
             } else if (key === 'ortho_plane_guide') {
                 orthoPlaneGuide = !!value;
-                _reconcileMvOrientationVisibility();
+                _reconcileLayout();
             } else if (key === 'dimbar_mode') {
                 _dimbarExtentPinned = value === 'extended';
                 _reconcileDimbarExtent();
@@ -51095,6 +51097,7 @@
 
             // 6. Rounded panes — single body-level class drives CSS across all modes
             document.body.classList.toggle('rounded-panes', roundedPanes);
+            document.body.classList.toggle('ortho-plane-guide-off', !orthoPlaneGuide);
             document.body.classList.toggle('qmri-gapless', qmriGapless);
             _reconcileCompareTitlesInset();
 
