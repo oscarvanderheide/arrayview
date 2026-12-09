@@ -408,22 +408,26 @@ def _install_macos() -> None:
     # whichever one the bundle points at. Finder draws the app icon on the
     # document page of handled files.
     icon_name = str(info.get("CFBundleIconFile") or "droplet").removesuffix(".icns")
-    if _mac_set_icon(app, icon_name):
+    has_icon = _mac_set_icon(app, icon_name)
+    if has_icon:
         info["CFBundleIconFile"] = icon_name
         info.pop("CFBundleIconName", None)  # would select Assets.car instead
     info["CFBundleIdentifier"] = _MAC_BUNDLE_ID
     info["CFBundleName"] = APP_NAME
     info["CFBundleDisplayName"] = APP_NAME
     info["LSUIElement"] = True  # no Dock icon for the half-second it runs
-    info["CFBundleDocumentTypes"] = [
-        {
-            "CFBundleTypeName": "Array file",
-            "CFBundleTypeRole": "Viewer",
-            # Alternate: offered in Open With, never the double-click default.
-            "LSHandlerRank": "Alternate",
-            "CFBundleTypeExtensions": [*_LAST_SUFFIX_ONLY, "nii.gz", "gipl.gz"],
-        }
-    ]
+    doc_type = {
+        "CFBundleTypeName": "Array file",
+        "CFBundleTypeRole": "Viewer",
+        # Alternate: offered in Open With, never the double-click default.
+        "LSHandlerRank": "Alternate",
+        "CFBundleTypeExtensions": [*_LAST_SUFFIX_ONLY, "nii.gz", "gipl.gz"],
+    }
+    if has_icon:
+        # Full-size logo as the file icon instead of a small badge on a
+        # blank page. Only shows where ArrayView is the double-click app.
+        doc_type["CFBundleTypeIconFile"] = icon_name
+    info["CFBundleDocumentTypes"] = [doc_type]
     with plist_path.open("wb") as fh:
         plistlib.dump(info, fh)
 
