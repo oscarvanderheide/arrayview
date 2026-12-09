@@ -24017,11 +24017,26 @@
         }
 
         // The strip follows the scroll axis of a single view. Ortho-style views
-        // have no strip: one per pane was too busy.
+        // show one only (one per pane was too busy): that of the pane last
+        // under the mouse.
+        let _overlayPaletteHoverAxis = null;
         function _overlayStripPlanes() {
             const planes = _overlayPanePlanes();
-            return planes.length === 1 ? planes : [];
+            if (planes.length <= 1) return planes;
+            const want = p => p.axis === _overlayPaletteHoverAxis;
+            return [planes.find(want) || planes.find(p => p.axis === current_slice_dim) || planes[0]];
         }
+
+        document.addEventListener('pointerover', e => {
+            if (!_overlaySids.length) return;
+            const views = multiViewActive ? mvViews
+                : compareMvActive ? compareMvViews
+                : qmriMvActive ? qmriMvViews : null;
+            const view = views?.find(v => (v.pane || v.canvas?.parentElement)?.contains(e.target));
+            if (!view || view.sliceDir === _overlayPaletteHoverAxis) return;
+            _overlayPaletteHoverAxis = view.sliceDir;
+            _syncOverlayPaletteSlice();
+        });
 
         // Side by side: one list for all panes, which stays put (drag to move);
         // its strips show the case of the pane last under the mouse.
@@ -24358,7 +24373,7 @@
         }
 
         // Where the user dragged the list (window coords, left/top), or null
-        // for the default spot in the image's bottom-left corner.
+        // for the default spot in the window's bottom-left corner.
         let _overlayPalettePos = null;
         let _overlayPaletteDrag = null;
 
@@ -24435,13 +24450,13 @@
                 el.style.right = 'auto';
                 el.style.bottom = 'auto';
             } else {
-                // Inside the image, in its bottom-left corner.
-                el.style.left = `${Math.round(box.left + 8)}px`;
+                // The window's bottom-left corner, whatever the image does.
+                el.style.left = '8px';
                 el.style.right = 'auto';
                 el.style.top = 'auto';
-                el.style.bottom = `${Math.max(0, Math.round(innerHeight - box.bottom + 8))}px`;
-                el.style.maxWidth = `${Math.max(60, Math.round(box.right - box.left - 16))}px`;
-                el.style.maxHeight = `${Math.max(40, Math.round(box.bottom - box.top - 16))}px`;
+                el.style.bottom = '8px';
+                el.style.maxWidth = `${Math.max(60, innerWidth - 16)}px`;
+                el.style.maxHeight = `${Math.max(40, innerHeight - 16)}px`;
             }
             if (!from || !from.width) return;
             el._glideAnim?.cancel();
