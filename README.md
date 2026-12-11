@@ -2,7 +2,9 @@
 
 _This is my array viewer. There are many like it, but this one is mine._ 
 
-<img src="docs/teaser.gif" alt="ArrayView: scrolling a volume, switching colormaps, three planes, and a difference view" width="800">
+<img src="docs/teaser.avif" alt="ArrayView on a brain MRI: scrolling slices, three planes, switching between five scans, side by side, colormaps, and window/level" width="900">
+
+<sub>Data: one volunteer from the MPI Leipzig Mind-Brain-Body dataset (OpenNeuro ds000221, CC0).</sub>
 
 Arrayview lets you scroll through multi-dimensional arrays.
 
