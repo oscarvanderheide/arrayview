@@ -43,9 +43,8 @@ OVERLAY = r"""
   ptr.innerHTML = '<svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 2 L3 18 L7.5 14 L10.5 20.5 L13.2 19.3 L10.3 13 L16 13 Z" fill="#fff" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/></svg>';
   document.body.appendChild(ptr);
   const end = document.createElement('div'); end.id = 'demo-end';
-  end.innerHTML = '<div class="cmd"><span class="p">$</span>uvx arrayview your_array.npy</div>' +
-    '<div class="more">Also in there: ROIs, masks and overlays, difference maps,<br>' +
-    'FFT, projections, complex data and 3D rendering.<br>The logo in the corner lists every key.</div>';
+  end.innerHTML = '<div class="cmd"><span class="p">$</span>uvx arrayview your_file</div>' +
+    '<div class="more">That was the short tour. There is a lot more in there.</div>';
   document.body.appendChild(end);
   addEventListener('mousemove', e => { ptr.style.transform = `translate(${e.clientX-3}px,${e.clientY-2}px)`; }, true);
   window.__demo = {
@@ -71,6 +70,13 @@ def main():
         pg = b.new_page(viewport={"width": W, "height": H}, device_scale_factor=DPR)
         pg.goto(URL)
         pg.wait_for_timeout(4500)
+        # set-up the clip should not show
+        for k in ("v", "g", "v"):
+            pg.keyboard.press(k)
+            pg.wait_for_timeout(1200)
+        pg.keyboard.press("h")  # back to the slice dim
+        pg.evaluate("_dmenuZeroFloorVminUnlocked = true")
+        pg.wait_for_timeout(800)
         pg.evaluate(OVERLAY)
         pg.mouse.move(W - 60, H - 120)
         pg.wait_for_timeout(300)
@@ -149,11 +155,11 @@ def main():
         key("v")
         w(1000)
         # drag the crosshair around inside the axial (left) pane
-        glide(W * 0.20, H * 0.42, 0.35)
+        cx, cy = W * 0.37, H * 0.45
+        glide(cx, cy, 0.35)
         ms.down()
-        cx, cy = W * 0.20, H * 0.42
-        follow(lambda u: (cx + 0.06 * W * math.sin(2 * math.pi * u),
-                          cy - 0.10 * H * math.sin(4 * math.pi * u)), 2.4)
+        follow(lambda u: (cx + 0.09 * W * math.sin(2 * math.pi * u),
+                          cy - 0.16 * H * math.sin(4 * math.pi * u)), 2.6)
         ms.up()
         w(900)
         key("v")
@@ -161,12 +167,12 @@ def main():
         gap()
 
         # 3 — switch between scans (4th dim)
-        part(["click"], "Pick the scan dimension", "in the bar at the top")
+        part(["click"], "Pick another dimension", "in the bar at the top")
         glide(593, 31, 0.5)
         ms.down(); w(90); ms.up()
         w(500)
         glide(W / 2 + 40, H / 2 + 20, 0.45)
-        part(["↑"], "Switch scan", "T1w · T2w · T1 map · INV1 · INV2<br>of the same volunteer")
+        part(["↑"], "Step through it", "here: five scans of the same volunteer")
         for _ in range(4):
             key("ArrowUp")
             w(950)
