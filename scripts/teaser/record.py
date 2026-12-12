@@ -54,6 +54,8 @@ class Take:
         self.p.wait_for_timeout(ms)
 
     def start(self):
+        self.k.press("Shift+D")  # expanded dimbar: slice/size for every dim
+        self.w(600)
         self.p.evaluate(POINTER)
         self.m.move(*self.pos)
         self.cdp = self.p.context.new_cdp_session(self.p)
