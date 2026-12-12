@@ -14457,6 +14457,27 @@
              * Adapted from the global _cbMorphDraw function.
              */
             draw() {
+                // While the histogram for a new slice is on its way (every
+                // frame during playback), keep drawing the last one instead of
+                // dropping to the plain bar for a frame — that flicker made the
+                // expanded histogram jump about during window/level drags.
+                if (this._histData && this._kdeSmooth) {
+                    this._histHold = this._histData;
+                    this._kdeHold = this._kdeSmooth;
+                }
+                const hold = !this._histData && this._expanded && this._histHold;
+                if (!hold) return this._drawNow();
+                this._histData = this._histHold;
+                this._kdeSmooth = this._kdeHold;
+                try {
+                    this._drawNow();
+                } finally {
+                    this._histData = null;
+                    this._kdeSmooth = null;
+                }
+            }
+
+            _drawNow() {
                 const cvs = this.canvas;
                 if (!cvs) return;
                 if (this._cmapActive) return; // colormap preview showing — don't overdraw
@@ -14872,6 +14893,8 @@
                 if (!this._expanded || this._dragActive) return;
                 this._expanded = false;
                 this._manualExpand = false;
+                this._histHold = null;
+                this._kdeHold = null;
                 this._hitVminX = null;
                 this._hitVmaxX = null;
                 if (this.opts.hoverValueInEggs) _setEggsValuePill(null);
