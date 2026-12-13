@@ -2688,6 +2688,105 @@ def _on_known_local_disk_cached(filepath) -> bool:
     return _on_known_local_disk(filepath)
 
 
+_DIRECT_SLICE_THREADS = 48
+
+
+@functools.lru_cache(maxsize=64)
+def _on_network_mount_cached(filepath) -> bool:
+    if not sys.platform.startswith("linux"):
+        return False
+    try:
+        from ._source_safety import _NETWORK_FILESYSTEMS, mount_for_path
+
+        mount = mount_for_path(os.path.realpath(filepath))
+    except Exception:
+        return False
+    return mount is not None and mount.filesystem in _NETWORK_FILESYSTEMS
+
+
+def read_slice_direct(mapped, filepath, dims, index, progress=None):
+    """Read one scattered 2-D slice of a memmap on a network mount, or None.
+
+    Through the map or buffered reads, a slice with one element per page pulls
+    in most of the file: (224,240,204,6,9) float32 on SMB took ~30 s for its
+    first frame, and parallel buffered preads ~69 s (the client caches far more
+    than asked). O_DIRECT preads of just the needed pages, 48 in flight, take
+    ~4 s and leave the page cache alone. Returns the slice with axes in
+    ``sorted(dims)`` order, or None (nothing read) when this does not apply.
+    """
+    if not hasattr(os, "O_DIRECT") or not _on_network_mount_cached(str(filepath)):
+        return None
+    shape = tuple(int(s) for s in mapped.shape)
+    strides = tuple(int(s) for s in mapped.strides)
+    itemsize = int(mapped.dtype.itemsize)
+    runs, _faulted = first_frame_fault_cost(shape, itemsize, strides, dims, mapped.nbytes)
+    if runs <= 1024:
+        return None
+    d0, d1 = sorted(dims)
+    base = int(mapped.offset) + sum(
+        int(index[i]) * strides[i] for i in range(len(shape)) if i not in (d0, d1)
+    )
+    pos = (
+        base
+        + np.arange(shape[d0], dtype=np.int64)[:, None] * strides[d0]
+        + np.arange(shape[d1], dtype=np.int64)[None, :] * strides[d1]
+    ).ravel()
+    if np.unique(pos // _MMAP_PAGE_BYTES).size > _FIRST_FRAME_PREFETCH_MAX_PAGES:
+        return None
+    order = np.argsort(pos, kind="stable")
+    sorted_pos = pos[order]
+    out = np.empty(pos.size, dtype=mapped.dtype)
+    try:
+        fd = os.open(filepath, os.O_RDONLY | os.O_DIRECT)
+    except OSError:
+        return None
+    import mmap as _mmap
+
+    total = int(pos.size)
+    lock = threading.Lock()
+    done = [0]
+    span = 2 * _MMAP_PAGE_BYTES  # an element may cross a page boundary
+
+    def _work(bounds):
+        lo, hi = bounds
+        buf = _mmap.mmap(-1, span)
+        view = memoryview(buf)
+        k = lo
+        while k < hi:
+            page = int(sorted_pos[k]) // _MMAP_PAGE_BYTES * _MMAP_PAGE_BYTES
+            got = os.preadv(fd, [view], page)
+            raw = np.frombuffer(buf, dtype=np.uint8, count=got)
+            # Every element whose bytes lie in this read.
+            j = k
+            while j < hi and int(sorted_pos[j]) + itemsize <= page + got:
+                o = int(sorted_pos[j]) - page
+                out[order[j]] = raw[o:o + itemsize].view(mapped.dtype)[0]
+                j += 1
+            if j == k:
+                raise OSError("short direct read")
+            k = j
+        if progress is not None:
+            with lock:
+                done[0] += hi - lo
+                finished = done[0]
+            try:
+                progress(finished, total)
+            except Exception:
+                pass
+
+    edges = np.linspace(0, total, _DIRECT_SLICE_THREADS * 4 + 1).astype(int)
+    try:
+        with ThreadPoolExecutor(
+            max_workers=_DIRECT_SLICE_THREADS, thread_name_prefix="arrayview-direct-slice"
+        ) as pool:
+            list(pool.map(_work, zip(edges[:-1], edges[1:])))
+    except (OSError, ValueError):
+        return None
+    finally:
+        os.close(fd)
+    return out.reshape(shape[d0], shape[d1])
+
+
 def prefetch_slice_pages(mapped, filepath, dims, index, progress=None) -> bool:
     """Fetch the pages of one 2-D slice of a memmap with parallel reads.
 

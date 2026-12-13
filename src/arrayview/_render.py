@@ -354,18 +354,29 @@ def _read_slice(session, dim_x, dim_y, idx_list, progress):
         from ._session import upgrade_memmap_in_background
 
         upgrade_memmap_in_background(session)
+    extracted = None
     if isinstance(data, np.memmap) and data.filename:
         # A slice scattered one element per page reads far faster as many
-        # parallel small reads than by faulting through the map (local disks).
-        from ._io import prefetch_slice_pages
+        # parallel small reads than by faulting through the map: direct reads
+        # on network mounts, page prefetch on local disks.
+        from ._io import prefetch_slice_pages, read_slice_direct
 
         try:
-            prefetch_slice_pages(
+            extracted = read_slice_direct(
                 data, data.filename, (dim_x, dim_y), idx_list, progress=progress
             )
         except Exception:
-            pass
-    if hasattr(data, "read_slice"):
+            extracted = None
+        if extracted is None:
+            try:
+                prefetch_slice_pages(
+                    data, data.filename, (dim_x, dim_y), idx_list, progress=progress
+                )
+            except Exception:
+                pass
+    if extracted is not None:
+        pass
+    elif hasattr(data, "read_slice"):
         # NIfTI collections read scattered slices as whole regions and report
         # that read themselves; blocking it here would hide the wait.
         extracted = np.array(data.read_slice(tuple(slicer), progress))
