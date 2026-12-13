@@ -28216,8 +28216,11 @@
                 const a = activeDim, c = collectionSpatialNdim;
                 const arrays = c >= 0 && a === c && Array.isArray(caseNames) && caseNames.length === Number(shape[c])
                     && !_isMosaicDim(a) && !(detachedDimMode && detachedDim === a) && Number(shape[a]) > 1;
-                playingDim = arrays ? a : current_slice_dim;
-                _playFollowsSlice = !arrays;
+                // Ortho: a picked x/y/z plays that axis (moving the other two
+                // panes), not whatever the hidden slice dim happens to be.
+                const orthoAxis = multiViewActive && mvDims.includes(a) && Number(shape[a]) > 1;
+                playingDim = (arrays || orthoAxis) ? a : current_slice_dim;
+                _playFollowsSlice = !(arrays || orthoAxis);
                 const sz = shape[playingDim];
                 playFps = _userPlayFps ?? _initialPlaybackFps(sz);
                 playLastFrameTime = performance.now();
