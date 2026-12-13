@@ -29367,12 +29367,12 @@
             _bcDrag = {
                 startX: e.clientX, startY: e.clientY,
                 initCenter, initWidth,
-                // A locked vmin or a symmetric lock removes a degree of
-                // freedom, so the drag has to collapse to one axis — see
-                // _bcUpdateDrag.
-                vminLocked: targetView ? _qmriLocksLowerBound(targetView) : _dmenuEffectiveVminLocked(),
+                // Bound locks are for presets only: a free drag ignores
+                // them and moves both bounds. A symmetric lock still
+                // removes a degree of freedom — see _bcUpdateDrag.
+                vminLocked: false,
                 symmetric: _dmenuEffectiveSymmetricLocked(),
-                vmaxLocked: targetView ? false : vmaxLocked,
+                vmaxLocked: false,
                 lockedLo: vmin,
                 lockedHi: vmax,
                 // Fixed for the life of the drag: the data range and the
