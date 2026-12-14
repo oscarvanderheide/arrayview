@@ -119,4 +119,4 @@ Break a rule only when the alternative is significantly more confusing. Document
 - `.agents/skills/frontend-designer/SKILL.md` — Theme system, CSS constraints
 - `.agents/skills/modes-consistency/SKILL.md` — Cross-mode visual rules
 - `.agents/skills/ui-consistency-audit/SKILL.md` — 35-rule compliance catalog
-- `.mex/context/decisions.md` — Architectural decisions (single-file frontend, reconcilers, etc.)
+- `docs/decisions.md` — Architectural decisions (single-file frontend, reconcilers, etc.)

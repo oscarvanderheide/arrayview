@@ -1,24 +1,3 @@
----
-name: animation-verify
-description: Use before AND after any change to GSAP, rAF loops, or CSS transitions in _viewer.html. Design checks up front, frame capture verification after.
-triggers:
-  - "animation"
-  - "transition"
-  - "GSAP"
-  - "requestAnimationFrame"
-  - "crossfade"
-  - "tween"
-  - "fade"
-  - "stutter"
-  - "jank"
-  - "smooth"
-  - "frame"
-edges:
-  - target: patterns/frontend-change.md
-    condition: always — animation changes are always frontend changes
-last_updated: 2026-07-01
----
-
 # Animation Verify
 
 **Why this exists:** The test suite (`tests/visual_smoke.py`, `tests/ui_audit.py`)

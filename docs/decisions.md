@@ -1,22 +1,3 @@
----
-name: decisions
-description: Key architectural and technical decisions with reasoning. Load when making design choices or understanding why something is built a certain way.
-triggers:
-  - "why do we"
-  - "why is it"
-  - "decision"
-  - "alternative"
-  - "we chose"
-edges:
-  - target: context/architecture.md
-    condition: when a decision relates to system structure
-  - target: context/stack.md
-    condition: when a decision relates to technology choice
-  - target: context/frontend.md
-    condition: when a decision relates to the frontend architecture or viewer modes
-last_updated: 2026-06-19
----
-
 # Decisions
 
 ## Decision Log

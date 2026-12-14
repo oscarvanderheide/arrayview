@@ -1,16 +1,3 @@
----
-name: validate-launch-path
-description: Real-first acceptance workflow for ArrayView startup, display handoff, ownership, reconnect, and cleanup changes.
-triggers:
-  - "launch"
-  - "startup"
-  - "window"
-  - "browser opening"
-  - "VS Code tunnel"
-  - "orphan process"
-last_updated: 2026-07-23
----
-
 # Validate a Launch Path
 
 Use this pattern for startup, registration, display routing, environment
@@ -77,7 +64,7 @@ Require every applicable result:
 - Closing the display releases only its sessions and owned transient process.
 - A second identical launch succeeds without manual reload or retry.
 - Remote/reconnect rows recover within the configured connect/idle bounds from
-  `.mex/context/lifecycle.md`; record the effective values used.
+  `docs/lifecycle.md`; record the effective values used.
 
 If the change touches shared-server reuse, request claims, panel creation, or
 session cleanup, launch five displays. Close one in the middle, verify the

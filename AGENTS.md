@@ -1,6 +1,6 @@
 # ArrayView
 
-Consult `.mex/ROUTER.md` for task routing, project state, and context loading.
+Project docs for agents live in `docs/agents/` (recipes) and `docs/lifecycle.md`, `docs/decisions.md`. Load one only when the task needs it.
 
 ## How to talk to me
 
@@ -60,6 +60,7 @@ work and `.claude/skills/iterative-debug`.
 - Use uv run python instead of python
 - Use `localhost`, not `127.0.0.1`
 - Do not add logic to `_app.py` — compat shim only
+- Keep heavy imports (numpy, nibabel, FastAPI, uvicorn) lazy — the CLI fast path must stay cheap
 - Keep `_viewer.html` as a single file — no build step
 - UI visibility changes go through reconcilers (`_reconcileUI` / `_reconcileLayout` / etc.), not inline `style.display` or `classList` toggles
 - Keybind changes must update both the command registry and `GUIDE_TABS`
@@ -67,7 +68,7 @@ work and `.claude/skills/iterative-debug`.
 - Text on the image: white (`#fff`, secondary `#c4c4c4`) with `-webkit-text-stroke: var(--on-image-stroke); paint-order: stroke fill;` and solid colours, not opacity. Do not use eight-way `text-shadow` outlines (heavy on bright images) or soft glows (vanish on white). A `background-clip: text` glyph gets `filter: drop-shadow(0 0 0.75px #000)` instead of a stroke
 - Do not regress working display paths when fixing another
 - Avoid orphan processes; shutdown must be automatic
-- For animation changes, verify with frame captures before claiming completion (see `.mex/patterns/animation-verify.md`); propose 2–3 options before implementing
+- For animation changes, verify with frame captures before claiming completion (see `docs/agents/animation-verify.md`); propose 2–3 options before implementing
 
 ## Execution
 
@@ -141,8 +142,8 @@ last time it was *seen* working, not about whether the code looks right.
 - Warn the user before opening or reloading IDE windows, installing an
   extension into their active profile, or launching any GUI. Never create a
   temporary VS Code profile/window without explicit permission.
-- Follow `.mex/patterns/validate-launch-path.md`; for VS Code delivery also use
-  `.mex/patterns/debug-vscode-extension-python.md`.
+- Follow `docs/agents/validate-launch-path.md`; for VS Code delivery also use
+  `docs/agents/debug-vscode-extension-python.md`.
 - Errors during display opening are shown as clean user messages by default.
   Run with `--trace` or set `ARRAYVIEW_TRACE=1` to see full Python tracebacks.
 
@@ -166,7 +167,7 @@ section marker already suggested by the user or current context. After each hit,
 read only one narrow `sed` window around the match. If the needed identifier is
 not known, ask or infer from recent context instead of exploring broadly. If more
 than three exact searches would be needed, stop and explain why before continuing.
-Do not reload `.mex` docs or skills on small follow-up UI fixes unless the task
+Do not reload `docs/agents` or skills on small follow-up UI fixes unless the task
 clearly needs fresh context.
 
 ## Testing

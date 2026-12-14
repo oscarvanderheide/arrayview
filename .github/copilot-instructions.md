@@ -1,6 +1,6 @@
 ---
 name: agents
-description: Always-loaded project anchor. Read this first. Contains project identity, non-negotiables, commands, and pointer to ROUTER.md for full context.
+description: Always-loaded project anchor. Read this first. Contains project identity, non-negotiables, commands, and pointer to AGENTS.md for full context.
 last_updated: 2026-04-29
 ---
 
@@ -22,12 +22,5 @@ Interactive viewer for multi-dimensional arrays with a FastAPI backend, a single
 - Test: `uv run pytest tests/<target>`
 - Visual smoke: `uv run python tests/visual_smoke.py`
 - Build: `uv build`
-- Drift check: `mex check --quiet`
-- Resync: `.mex/sync.sh`
 
-## After Every Task
-After completing any task: update `.mex/ROUTER.md` project state and any `.mex/` files that are now out of date. If no pattern existed for the task you just completed, create one in `.mex/patterns/`.
-
-## Navigation
-At the start of every session, read `.mex/ROUTER.md` before doing anything else.
-For full project context, patterns, and task guidance — everything is there.
+Full project instructions: `AGENTS.md`. Recipes: `docs/agents/`.

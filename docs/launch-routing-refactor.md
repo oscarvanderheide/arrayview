@@ -51,7 +51,7 @@ The repository already has useful foundations:
 - the FastAPI `/ping` route identifies ArrayView servers;
 - the VS Code extension registers windows, forwards ports, resolves external
   URIs, and opens webview panels;
-- `.mex/context/lifecycle.md` defines ownership and shutdown expectations;
+- `docs/lifecycle.md` defines ownership and shutdown expectations;
 
 The foundation is incomplete:
 

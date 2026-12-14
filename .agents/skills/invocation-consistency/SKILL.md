@@ -18,9 +18,9 @@ When validating a working tree, use `uv run arrayview`, never `uvx arrayview`.
 not match the branch under test. `ARRAYVIEW_LAUNCH_TRACE` is diagnostic evidence,
 not a setup step that users should need for ordinary launches.
 
-Read `.mex/patterns/validate-launch-path.md` for the evidence workflow. For VS
+Read `docs/agents/validate-launch-path.md` for the evidence workflow. For VS
 Code delivery failures, also read
-`.mex/patterns/debug-vscode-extension-python.md`.
+`docs/agents/debug-vscode-extension-python.md`.
 
 ## Evidence classes
 

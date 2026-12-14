@@ -1,20 +1,3 @@
----
-name: debug-vscode-extension-python
-description: Diagnose VS Code opener failures across local, Remote SSH, and tunnel windows without mistaking component health for a rendered viewer.
-triggers:
-  - "ArrayView failed to open"
-  - "vscode extension"
-  - "remote tunnel"
-  - "asExternalUri"
-  - "private proxy"
-edges:
-  - target: patterns/validate-launch-path.md
-    condition: always, to define the real invocation and acceptance evidence
-  - target: context/conventions.md
-    condition: when making code changes after confirming the failure boundary
-last_updated: 2026-07-23
----
-
 # Debug VS Code Extension Opening
 
 Treat local VS Code, Remote SSH, and VS Code tunnel as different launch rows. A
@@ -112,5 +95,5 @@ caches, or repository tooling.
 
 Label each result `real host`, `real process`, `component`, or `unavailable`.
 State whether a human-visible first frame appeared. Follow
-`.mex/patterns/validate-launch-path.md` for the full acceptance contract; a
+`docs/agents/validate-launch-path.md` for the full acceptance contract; a
 green test suite or lifecycle matrix with `MANUAL` rows is not a substitute.
