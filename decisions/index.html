@@ -1,0 +1,729 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A viewer for multi-dimensional arrays">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../logo.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Decisions - arrayview</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="yellow">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#decisions" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="arrayview" class="md-header__button md-logo" aria-label="arrayview" data-md-component="logo">
+      
+  <img src="../logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            arrayview
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Decisions
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oscarvanderheide/arrayview" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="arrayview" class="md-nav__button md-logo" aria-label="arrayview" data-md-component="logo">
+      
+  <img src="../logo.png" alt="logo">
+
+    </a>
+    arrayview
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oscarvanderheide/arrayview" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../loading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Loading Arrays
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stack-overlays/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack and Overlays
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../viewing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Viewing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../comparing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../measurement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measurement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remote
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#decision-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision Log
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Decision Log">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#single-self-contained-_viewerhtml-no-build-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Single self-contained _viewer.html — no build step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lazy-imports-everywhere-in-_launcherpy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lazy imports everywhere in _launcher.py
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#global-state-lives-exclusively-in-_sessionpy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global state lives exclusively in _session.py
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#render-thread-is-threadingthread-simplequeue-not-concurrentfutures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Render thread is threading.Thread + SimpleQueue, not concurrent.futures
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vs-code-tunnel-uses-private-request-scoped-browser-transport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VS Code tunnel uses private request-scoped browser transport
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#roi-in-qmri-uses-per-pane-overlay-canvases-not-a-shared-overlay" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ROI in qMRI uses per-pane overlay canvases, not a shared overlay
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ui-visibility-changes-go-through-reconcilers-not-ad-hoc-styleclasslist-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UI visibility changes go through reconcilers, not ad hoc style/classList calls
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_serverpy-is-an-assembly-surface-feature-routes-belong-in-routes-modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        _server.py is an assembly surface; feature routes belong in routes modules
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="decisions">Decisions</h1>
+<h2 id="decision-log">Decision Log</h2>
+<h3 id="single-self-contained-_viewerhtml-no-build-step">Single self-contained _viewer.html — no build step</h3>
+<p><strong>Date:</strong> pre-2024 (initial design)
+<strong>Status:</strong> Active
+<strong>Decision:</strong> The entire frontend (CSS + JS) lives in one <code>_viewer.html</code> file with no bundler or build step.
+<strong>Reasoning:</strong> The package is installed as a Python wheel. Shipping a single file that works as a package resource eliminates build infrastructure (npm, webpack, etc.) and makes the project trivially installable. The file is served directly from package resources via <code>importlib.resources</code>.
+<strong>Alternatives considered:</strong> Separate JS/CSS files with a bundler (rejected — adds npm as a required toolchain and a build step to every contribution); Jinja2 templating (rejected — adds complexity without benefit when one file is sufficient).
+<strong>Consequences:</strong> Frontend is ~15 600 lines in one file. All edits happen in <code>_viewer.html</code> only — never create companion JS/CSS files.</p>
+<h3 id="lazy-imports-everywhere-in-_launcherpy">Lazy imports everywhere in _launcher.py</h3>
+<p><strong>Date:</strong> 2024 (extracted from _app.py)
+<strong>Status:</strong> Active
+<strong>Decision:</strong> <code>_launcher.py</code> does not import numpy, _session, _render, _io, or uvicorn at module level. All are deferred to first use via accessor functions (<code>_server_mod()</code>, <code>_uvicorn()</code>, etc.) or <code>_LazyMod</code>.
+<strong>Reasoning:</strong> The CLI fast path — when the server is already running — only needs to send a <code>/load</code> HTTP request. Eager imports add ~300–350 ms per invocation, which is unacceptable for a tool used interactively dozens of times per session.
+<strong>Alternatives considered:</strong> Importing everything eagerly (rejected — too slow); using <code>importlib.import_module</code> everywhere (equivalent, but the <code>_mod_cache = None</code> + accessor pattern is more readable and explicit).
+<strong>Consequences:</strong> Any new heavy import added to <code>_launcher.py</code> must follow the accessor pattern. Violating this breaks the fast path.</p>
+<h3 id="global-state-lives-exclusively-in-_sessionpy">Global state lives exclusively in _session.py</h3>
+<p><strong>Date:</strong> 2024 (modular refactor from _app.py)
+<strong>Status:</strong> Active
+<strong>Decision:</strong> <code>SESSIONS</code>, <code>SERVER_LOOP</code>, <code>VIEWER_SOCKETS</code>, <code>VIEWER_SIDS</code>, <code>SHELL_SOCKETS</code>, <code>_RENDER_QUEUE</code>, <code>_RENDER_THREAD</code> are all defined in <code>_session.py</code> and imported by name elsewhere. No other module defines or shadows these.
+<strong>Reasoning:</strong> Before the refactor, global state was scattered across <code>_app.py</code>. Centralizing it in one module makes concurrent access patterns explicit and prevents accidental redefinition.
+<strong>Alternatives considered:</strong> Thread-local storage (rejected — server loop and sessions need to be shared across threads); a dedicated <code>State</code> singleton class (rejected — no benefit over module-level globals for this use case).
+<strong>Consequences:</strong> Any new global mutable state must be added to <code>_session.py</code>. Never redefine these names in <code>_server.py</code>, <code>_launcher.py</code>, or anywhere else.</p>
+<h3 id="render-thread-is-threadingthread-simplequeue-not-concurrentfutures">Render thread is threading.Thread + SimpleQueue, not concurrent.futures</h3>
+<p><strong>Date:</strong> 2024
+<strong>Status:</strong> Active
+<strong>Decision:</strong> The CPU-bound render work runs in a raw <code>threading.Thread</code> driven by <code>_queue.SimpleQueue</code>, not a <code>ThreadPoolExecutor</code>.
+<strong>Reasoning:</strong> During Python interpreter shutdown, <code>concurrent.futures</code> sets a <code>_global_shutdown</code> flag that prevents submitting new work. Because the server can still receive requests during shutdown, this caused render failures. Raw <code>threading.Thread</code> with <code>daemon=True</code> is unaffected by the executor lifecycle.
+<strong>Alternatives considered:</strong> <code>ThreadPoolExecutor</code> (rejected — shutdown race); <code>asyncio.run_in_executor</code> with default executor (same issue).
+<strong>Consequences:</strong> The prefetch pool <em>does</em> use <code>concurrent.futures.ThreadPoolExecutor</code> (it submits non-critical background work and gracefully handles <code>RuntimeError</code> on shutdown). Only the critical render path must stay on <code>SimpleQueue</code>.</p>
+<h3 id="vs-code-tunnel-uses-private-request-scoped-browser-transport">VS Code tunnel uses private request-scoped browser transport</h3>
+<p><strong>Date:</strong> 2026-07-29
+<strong>Status:</strong> Active
+<strong>Decision:</strong> Keep the single FastAPI/WebSocket viewer transport. In a VS Code tunnel, open the verified loopback backend URL through VS Code's private integrated-browser remote proxy. Never promote the port or fall back to a public <code>asExternalUri</code> route. Give active and pending viewers independent request identities; if the private route is unavailable, fail closed.
+<strong>Reasoning:</strong> The public developer-tunnel relay made later launches slow and unreliable, while the private direct-loopback path repeatedly reached first frame in under a second. The transport itself was sound; the singleton selection policy unnecessarily forced concurrent viewers onto the relay.
+<strong>Consequences:</strong> The extension owns exact request/window/backend identity, narrow browser-command serialization, and first-frame readiness fencing. WebSocket disconnect owns integrated-browser cleanup. Remote SSH remains a separate routing row.</p>
+<h3 id="roi-in-qmri-uses-per-pane-overlay-canvases-not-a-shared-overlay">ROI in qMRI uses per-pane overlay canvases, not a shared overlay</h3>
+<p><strong>Date:</strong> 2026-04-16
+<strong>Status:</strong> Active
+<strong>Decision:</strong> Each qMRI pane gets its own <code>.qv-roi-overlay</code> canvas element. ROI shapes are drawn on all overlays simultaneously during drag, and stats are fetched per parameter map.
+<strong>Reasoning:</strong> In qMRI mode, the single main canvas is hidden and replaced by N independent pane canvases, each with its own coordinate system and scale. A shared overlay (like the main <code>#roi-overlay</code>) cannot span multiple independently-positioned canvases. Per-pane overlays also allow the ROI mirroring UX where drawing on one pane instantly shows the same shape on all others.
+<strong>Alternatives considered:</strong> A single overlay canvas spanning the entire <code>#qmri-view-wrap</code> (rejected — would need to track pane positions and clip per-pane, fragile across resize/mosaic layout changes); reusing the main <code>#roi-overlay</code> (rejected — it's inside <code>#canvas-viewport</code> which is hidden in qMRI mode).
+<strong>Consequences:</strong> Overlay canvases must set <code>background: transparent</code> to override the global <code>canvas { background: var(--bg) }</code> rule. qMRI view objects carry <code>roiOverlay</code> and <code>roiCtx</code> properties. <code>_drawAllQvRois()</code> replaces <code>_drawAllRois()</code> in qMRI mode; <code>_redrawRoiOverlays()</code> dispatches to the correct function based on mode.</p>
+<h3 id="ui-visibility-changes-go-through-reconcilers-not-ad-hoc-styleclasslist-calls">UI visibility changes go through reconcilers, not ad hoc style/classList calls</h3>
+<p><strong>Date:</strong> 2025 (View Component System refactor)
+<strong>Status:</strong> Active
+<strong>Decision:</strong> All visibility and layout state changes in <code>_viewer.html</code> must go through the four reconciler functions (unified UI reconciler, layout container visibility, compare sub-mode state, CB/island visibility).
+<strong>Reasoning:</strong> Before reconcilers, mode-switch functions each managed their own ad hoc <code>style.display</code> toggles. This caused regressions where fixing one mode's layout broke another. Reconcilers enforce a single source of truth for UI state.
+<strong>Alternatives considered:</strong> Each mode function manages its own visibility (previous approach, rejected due to regression rate); CSS class toggling with no reconciler (rejected — same problem in a different form).
+<strong>Consequences:</strong> When adding a new UI element, wire it into the appropriate reconciler. Never set <code>style.display</code> or toggle classes in mode-entry/exit functions — that work belongs in the reconcilers.</p>
+<h3 id="_serverpy-is-an-assembly-surface-feature-routes-belong-in-routes-modules">_server.py is an assembly surface; feature routes belong in <em>routes</em> modules</h3>
+<p><strong>Date:</strong> 2026-04-29
+<strong>Status:</strong> Active
+<strong>Decision:</strong> Keep <code>_server.py</code> focused on FastAPI app setup, shared dependency helpers, and tiny infrastructure routes. New feature domains should land in a dedicated <code>_routes_*.py</code> module once they own meaningful behavior.
+<strong>Reasoning:</strong> The route extraction work already established a stable end state: <code>_server.py</code> is easier to navigate when it reads like the server assembly story instead of a monolith with every endpoint inline. This keeps feature logic grouped by domain without hiding the core app bootstrap path.
+<strong>Alternatives considered:</strong> Leaving all routes inline in <code>_server.py</code> (rejected — too much coupling and scan cost); extracting every last tiny infrastructure route (rejected — obscures the server surface without reducing real complexity).
+<strong>Consequences:</strong> When adding an endpoint, first ask whether an existing domain module should own it. Leave tiny routes like <code>/</code>, <code>/ping</code>, <code>/shell</code>, asset serving, and shared dependency helpers inline unless there is real coupling pressure.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

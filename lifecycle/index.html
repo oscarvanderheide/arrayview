@@ -1,0 +1,878 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A viewer for multi-dimensional arrays">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../logo.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Lifecycle - arrayview</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="yellow">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#lifecycle" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="arrayview" class="md-header__button md-logo" aria-label="arrayview" data-md-component="logo">
+      
+  <img src="../logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            arrayview
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Lifecycle
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oscarvanderheide/arrayview" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="arrayview" class="md-nav__button md-logo" aria-label="arrayview" data-md-component="logo">
+      
+  <img src="../logo.png" alt="logo">
+
+    </a>
+    arrayview
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oscarvanderheide/arrayview" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../loading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Loading Arrays
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stack-overlays/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack and Overlays
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../viewing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Viewing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../comparing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../measurement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measurement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remote
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#ownership-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ownership Matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-vs-code-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local VS Code CLI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-a-single-file-click-creates-a-tab-at-all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why a single-file click creates a tab at all
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#python-script" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Python Script
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#jupyter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jupyter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#remote-tunnel-and-ssh" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remote, Tunnel, And SSH
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#startup-order-inside-a-spawned-daemon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Startup Order Inside A Spawned Daemon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shared-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared Rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verification-anchors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verification Anchors
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="lifecycle">Lifecycle</h1>
+<p>This contract describes who owns the backend, when it starts, and what closes it.</p>
+<h2 id="ownership-matrix">Ownership Matrix</h2>
+<table>
+<thead>
+<tr>
+<th>Invocation</th>
+<th>Display owner</th>
+<th>Backend model</th>
+<th>Shutdown/release</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Local VS Code CLI <code>arrayview file.npy</code></td>
+<td>VS Code URL webview panel</td>
+<td>Shared transient daemon</td>
+<td>Panel close releases URL sessions; last viewer WebSocket close stops daemon</td>
+</tr>
+<tr>
+<td>Plain Python script <code>view(arr)</code></td>
+<td>Browser/native/VS Code display</td>
+<td>Non-daemon background server thread</td>
+<td>Calling process remains alive until a viewer connects then closes, or the bounded connect timeout expires</td>
+</tr>
+<tr>
+<td>Jupyter <code>view(arr)</code></td>
+<td>Notebook kernel inline iframe</td>
+<td>Kernel-owned daemon server thread</td>
+<td>Iframe disappearance must not hard-kill backend</td>
+</tr>
+<tr>
+<td>Julia/PythonCall</td>
+<td>Browser/VS Code route from subprocess</td>
+<td>Detached subprocess</td>
+<td>Never in-process; avoid GIL deadlock</td>
+</tr>
+<tr>
+<td>Remote/tunnel</td>
+<td>VS Code integrated browser (desktop tunnel) or URL webview panel</td>
+<td>Forwarded WebSocket server</td>
+<td>Persistent only when <code>--serve</code> or tunnel ownership requires it</td>
+</tr>
+<tr>
+<td>Plain SSH</td>
+<td>User-forwarded localhost URL</td>
+<td>Transient server unless <code>--serve</code> requested</td>
+<td>Viewer close ends transient session</td>
+</tr>
+</tbody>
+</table>
+<h2 id="local-vs-code-cli">Local VS Code CLI</h2>
+<ul>
+<li><code>arrayview file.npy</code> from a local VS Code terminal should return to the prompt.</li>
+<li>Multiple local CLI launches may share one backend and open separate tabs.</li>
+<li>Closing one tab releases only that tab's arrays/sessions.</li>
+<li>Closing the last viewer tab should stop the transient daemon.</li>
+<li>The VS Code wrapper must not show "backend unavailable" based on a webview-side <code>fetch()</code>; backend health checks belong in the extension host.</li>
+</ul>
+<h2 id="why-a-single-file-click-creates-a-tab-at-all">Why a single-file click creates a tab at all</h2>
+<p>A click on an array is intercepted by registering as that file's editor, and
+VS Code's rule is that an editor is always a visible tab. There is no pre-open
+interception API left: the old <code>window.registerEditorOpener</code> hook that could
+answer "handled" and prevent any tab from being created was removed from VS
+Code (absent in 1.128; a 0.15.24 prototype that relied on it silently disabled
+single-file interception). The only supported interception is the custom
+editor, so a tab exists from the moment the file is clicked. Do not try to
+remove it with an editor opener — that cannot work on current VS Code.</p>
+<p>What that tab is used for depends on where the viewer can live:</p>
+<ul>
+<li><strong>Local VS Code and Remote SSH</strong> — the viewer runs in that same webview, so
+  the click tab is a placeholder that is navigated in place. One tab, no close.</li>
+<li><strong>Desktop tunnel</strong> (and any <code>--window browser</code> request) — the viewer needs
+  VS Code's built-in browser, which is always its own tab, so the click tab can
+  never become the viewer; it is handed over instead. It keeps saying
+  "Opening …" for the whole launch and is closed in the moment before the
+  browser open command is issued, so the workbench applies the close and the
+  open together. Three ordering constraints are load-bearing: return from
+  <code>resolveCustomEditor</code> <em>without awaiting the launch</em> (disposing while VS Code
+  still awaits it fails the click with "OverlayWebview has been disposed");
+  close <em>before</em> the browser tab navigates, never during (overlapping the two
+  killed 5 of 27 navigations); and close only after the route, the claim and
+  the readiness journal have all succeeded, so a tab is never thrown away for a
+  launch that then produces no viewer. Closing the click tab immediately
+  instead was tried in v0.15.26: the tab paints anyway and the editor
+  underneath shows for ~400 ms, which reads as more flicker, not less.</li>
+<li><strong>No tab at all</strong>: the <code>arrayview.openFile</code> command (right-click → Open in
+  ArrayView) opens no editor, so the viewer's tab is the only one that appears.
+  Every editor route — left-click as default, Open With → ArrayView — goes
+  through the custom editor and therefore through a tab.</li>
+</ul>
+<p>The handover must not also be a rename, or one tab reads as two. Three labels
+have to agree: the click tab's (<code>webviewPanel.title</code>, set to
+<code>ArrayView: &lt;name&gt;</code> because VS Code would otherwise use the bare filename), the
+viewer page's <code>&lt;title&gt;</code> (set at parse time from <code>av_name</code>), and the name
+metadata later carries. The private launch route keeps its query out of the
+URL, so the viewer's parse-time title script reads the injected launch query
+first — reading only <code>location.search</code> there left every tunnel tab named after
+the host until the array had loaded.
+- <strong>Folder launches</strong> keep their placeholder tab: enumerating a folder can take
+  minutes, and there is no click tab to reuse, so its own tab is the feedback.</p>
+<p>Why the tunnel cannot just show the viewer in the click tab: a webview's
+<code>portMapping</code> does not remap WebSocket ports, and the viewer uses one document
+origin for both HTTP and WebSocket traffic. Only the built-in browser's remote
+proxy carries both privately.</p>
+<h2 id="python-script">Python Script</h2>
+<ul>
+<li><code>view(arr)</code> from a script keeps the calling process/server alive while the viewer is active; it does not promise that an in-process server survives process exit.</li>
+<li>The display call may return while the server thread remains owned by the calling process.</li>
+<li>When the last viewer instance closes, free arrays and shut the backend down.</li>
+<li>Quick viewer connect/disconnect races must count as "a viewer connected" so transient waiters do not linger until connect timeout.</li>
+</ul>
+<h2 id="jupyter">Jupyter</h2>
+<ul>
+<li>Jupyter keeps the backend kernel-owned.</li>
+<li>An iframe disappearing should not hard-kill the backend.</li>
+<li>Explicit close or cleanup should free the session.</li>
+<li>Repeated <code>view()</code> calls should reuse the kernel-owned server when appropriate.</li>
+</ul>
+<h2 id="remote-tunnel-and-ssh">Remote, Tunnel, And SSH</h2>
+<ul>
+<li>Remote or tunnel launches may persist when <code>--serve</code> or tunnel display ownership requires it, but persistence must remain bounded. Current defaults use a 210-second viewer-connect timeout and a 1,800-second idle timeout unless configured otherwise.</li>
+<li>VS Code tunnel display uses the integrated browser and opens the verified backend loopback URL through VS Code's private remote-browser proxy. Each request has an independent browser identity; active or pending viewers must not force a later request onto a public URL.</li>
+<li>With multiple registered tunnel windows, a missing or stale <code>ARRAYVIEW_WINDOW_ID</code> recovers the exact live registration from the terminal IPC hook or the uniquely matching VS Code server root. If no exact registration can be recovered, delivery fails closed instead of broadcasting to a possibly wrong window.</li>
+<li>An exact registered <code>ARRAYVIEW_WINDOW_ID</code> wins; do not redirect it to a newer same-parent registration because live tunnel windows can share ancestry.</li>
+<li>Protocol request claims are atomic across extension hosts. Compatibility queue copies with the same request ID must never open in a sibling window or overwrite a terminal ACK.</li>
+<li>A tunnel may use a loopback backend URL only through VS Code's enabled integrated-browser remote proxy. If that private route, the exact backend, or the exact target window cannot be verified, delivery fails closed; it never promotes or falls back to a public tunnel URL. Remote-SSH remains separate and may legitimately resolve to a local forwarded URL. First-frame proof from the correlated backend phase journal remains the acceptance gate.</li>
+<li>Plain SSH should use <code>localhost</code> forwarding guidance and stay transient unless a shared server was explicitly requested.</li>
+</ul>
+<h2 id="startup-order-inside-a-spawned-daemon">Startup Order Inside A Spawned Daemon</h2>
+<ul>
+<li>The listener is bound and registered first, and uvicorn serves
+  <code>_bootstrap_app.BootstrapApp</code> from that moment: it answers <code>GET /ping</code> with
+  the daemon's real identity (built by <code>_session.ping_payload</code>, the same
+  contract the real route returns) while the web framework is still
+  importing, and holds every other request until the real app is attached.
+  Nothing heavy starts until the listener reports it is serving, because
+  the framework import, the colormap warm-up and the data load together
+  starved uvicorn's own startup (~0.6 s instead of ~0.03 s).</li>
+<li>Identity, capabilities, the protocol version and <code>configure_server_runtime</code>
+  live in <code>_session.py</code> so that registering a server never imports
+  <code>_server.py</code>. <code>_server.py</code> re-exports them.</li>
+<li>If the framework import fails, waiting requests get a 503 and the daemon
+  exits with code 1, which the launcher reports exactly as a daemon that never
+  claimed its port.</li>
+<li>The page carries the array's description when the server already knows it
+  (<code>_boot_metadata_json</code>), so the viewer skips waiting for the socket's
+  metadata push. It still waits for the socket to <strong>open</strong> before its first
+  render: the rest of boot assumes an open socket, and a render firing in the
+  middle of compare-mode entry leaves the viewer with no visible canvas.
+  A pending or unknown session embeds <code>null</code> and uses the push, which is also
+  what reports read progress during a slow load.</li>
+<li>The viewer page is split at serve time: every substituted value sits above
+  the <code>__AV_STATIC_SCRIPT_BELOW__</code> marker in <code>_viewer.html</code>; everything below
+  it is served as immutable <code>viewer-&lt;hash&gt;.js</code>. A new placeholder must go
+  above the marker or the split is refused for that value. Relative script
+  addresses are answered under the private <code>/_av/&lt;tab&gt;/&lt;nav&gt;/</code> route too.</li>
+</ul>
+<h2 id="shared-rules">Shared Rules</h2>
+<ul>
+<li>Global lifecycle state lives in <code>_session.py</code>.</li>
+<li><code>release_session()</code> is the session-release primitive.</li>
+<li>Viewer WebSocket connect/disconnect owns active viewer counts.</li>
+<li>URL panel disposal must release every SID encoded in the URL: <code>sid</code>, <code>compare_sid</code>, <code>compare_sids</code>, and <code>overlay_sid</code>.</li>
+<li>The desktop-tunnel integrated browser fires no tab-disposal event. Its
+  correlated viewer marks the SID for fenced WebSocket-disconnect release with
+  a short reconnect grace period. (The <code>Tab</code> handle v0.15.18 captures is for
+  blank-navigation recovery during launch only; it is not a disposal signal.)</li>
+<li>A desktop-tunnel request must never retry <code>workbench.action.browser.open</code>
+  blindly. A tab that dropped its navigation never matches the reuse URL filter,
+  so VS Code creates another visible tab instead of reusing it — real v0.15.14
+  retries produced four tabs from one request.</li>
+<li>Retrying is allowed only after the exact tab from this request has been
+  closed. v0.15.18 captures the <code>Tab</code> object its own open command created, and
+  on a missing <code>script-loaded</code> closes that object with
+  <code>vscode.window.tabGroups.close</code> before preparing fresh navigation state, up to
+  four bounded attempts. Every ambiguity stops recovery rather than guessing:
+  more than one new tab, a stale handle, a known text/diff/notebook/custom/
+  terminal input, or a refused close.</li>
+<li>The integrated-browser tab reports <code>input=undefined</code> on the real host, so the
+  reject-list is what makes closing safe. Do not convert it into a positive
+  <code>TabInputWebview</code> requirement — that would disable recovery silently.</li>
+<li>If a desktop-tunnel window accepts the open command but never requests the
+  viewer page, restarting only the extension host is insufficient. The opener
+  offers <strong>Reload and reopen</strong>, preserves the non-terminal launch, and lets only
+  the uniquely superseding instance of that exact window reclaim it after a full
+  window reload. The replay is one-shot; dismissal, expiry, ambiguity, or a
+  second blank navigation fails normally and releases the sessions. Do not hide
+  this boundary with a public webview fallback.</li>
+<li>Reused file and collection sessions acquire one lease per tab, so closing one
+  tab cannot invalidate another tab that shares the same SID.</li>
+<li>A VS Code readiness ACK includes the live opener version and is terminal only
+  after the requested SID exists and the viewer reports its first rendered frame.</li>
+<li>Existing-server tunnel loads publish a pending SID before loading large files, so port resolution can overlap disk I/O. Pending metadata probes return immediately and the WebSocket waits on the shared pending-session event.</li>
+<li>Older ArrayView packages must not delete or downgrade a newer installed opener.</li>
+<li>Tunnel registration cleanup must not remove live same-tunnel sibling windows.</li>
+<li>Explicit cleanup wins over implicit disappearance.</li>
+<li>Any VS Code extension source change must rebuild <code>src/arrayview/arrayview-opener.vsix</code> and keep the packaged version in sync.</li>
+</ul>
+<h2 id="verification-anchors">Verification Anchors</h2>
+<ul>
+<li>Start with the exact public command in the real environment being changed. Success means the intended display opens, its first array frame renders, caller blocking/return behavior is correct, a second launch works, and closing it releases the session/process as designed.</li>
+<li>Classify evidence as <code>real host</code>, <code>real process</code>, <code>component</code>, or <code>unavailable</code>. Never report component or simulated coverage as real-host validation.</li>
+<li><code>tests/test_launch_blackbox.py</code> runs real launches (CLI to a headless browser, ipykernel, nbclassic) and passes only on a rendered first frame. The CLI case skips when started from a VS Code terminal; run it detached (<code>setsid -f env -i ...</code>) to exercise it locally.</li>
+<li><code>tests/test_vsix_bundle.py</code> checks the bundled VSIX matches <code>vscode-extension/</code> source.</li>
+<li>Do not add tests that assert on source text or emulate VS Code's request/ACK files; they were removed (2026-10-11) because they broke on every refactor and missed real launch bugs.</li>
+<li><code>tests/test_cli.py</code> covers CLI launch behavior.</li>
+<li><code>tests/test_api.py</code> contains the affected WebSocket close and CLI helper coverage.</li>
+<li><code>vscode-extension/test_lifecycle_helpers.js</code> covers URL SID collection and backend ping URL parsing.</li>
+<li><code>vscode-extension/extension.js</code> must pass Node syntax checks after any extension change.</li>
+<li>GUI-affecting validation may open windows, tabs, prompts, install extensions, or reload an extension host. Warn the user first, and do not create temporary VS Code profiles or install/reload extensions without explicit permission.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
